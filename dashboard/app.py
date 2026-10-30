@@ -30,13 +30,31 @@ from src.regime_detection import MarketRegimeDetector
 from src.trading_environment import TradingEnvironment
 from src.ppo_trainer import PPOTrainer
 from src.backtester import BacktestEngine
-from dashboard.components import (
-    create_cumulative_performance_chart,
-    create_asset_allocation_donut,
-    create_candlestick_chart,
-    create_drawdown_chart,
-    create_regime_distribution_chart,
-)
+try:
+    from dashboard.components import (
+        create_cumulative_performance_chart,
+        create_asset_allocation_donut,
+        create_candlestick_chart,
+        create_drawdown_chart,
+        create_regime_distribution_chart,
+    )
+except (ImportError, AttributeError):
+    try:
+        from .components import (
+            create_cumulative_performance_chart,
+            create_asset_allocation_donut,
+            create_candlestick_chart,
+            create_drawdown_chart,
+            create_regime_distribution_chart,
+        )
+    except (ImportError, AttributeError):
+        from components import (
+            create_cumulative_performance_chart,
+            create_asset_allocation_donut,
+            create_candlestick_chart,
+            create_drawdown_chart,
+            create_regime_distribution_chart,
+        )
 
 # Page configuration
 st.set_page_config(

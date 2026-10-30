@@ -339,3 +339,16 @@ def create_regime_distribution_chart(regime_labels: np.ndarray, regime_names: Di
         margin=dict(l=20, r=20, t=30, b=20),
     )
     return fig
+
+
+# Backward compatibility alias
+create_equity_curves_chart = create_cumulative_performance_chart
+
+__all__ = [
+    "create_cumulative_performance_chart",
+    "create_equity_curves_chart",
+    "create_asset_allocation_donut",
+    "create_candlestick_chart",
+    "create_drawdown_chart",
+    "create_regime_distribution_chart",
+]
