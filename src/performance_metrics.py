@@ -83,10 +83,12 @@ class PerformanceEvaluator:
                 wins = pnls[pnls > 0]
                 losses = pnls[pnls < 0]
                 win_rate = len(wins) / total_t if total_t > 0 else 0.0
-                if len(losses) > 0 and abs(losses.sum()) > 1e-5:
-                    profit_factor = float(gross_profit / abs(losses.sum()))
+                gross_profit = float(wins.sum()) if len(wins) > 0 else 0.0
+                gross_loss = float(abs(losses.sum())) if len(losses) > 0 else 0.0
+                if gross_loss > 1e-5:
+                    profit_factor = gross_profit / gross_loss
                 else:
-                    profit_factor = float(gross_profit) if gross_profit > 0 else 1.0
+                    profit_factor = 1.0 if gross_profit > 0 else 0.0
 
                 trade_metrics = {
                     "total_trades": int(total_t),
