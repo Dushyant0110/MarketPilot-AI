@@ -1,12 +1,14 @@
-"""Module 6 (Part B) — Executive Institutional Trading Dashboard
-Replicates the visual layout, color palette, typography, and card structure of elite multi-asset hedge funds:
-- Hero NAV banner with Alpha, Sharpe, and Volatility badges
-- 4-column executive KPI card row with secondary indicators
-- Cumulative performance glowing trajectory chart
-- SAA Asset class allocation donut and drift tracking
-- Top multi-asset portfolio holdings performance table
-- Factor risk loading bars & macro scenario stress test matrix
-- Deep-dive technical microstructure & live PPO policy evaluation
+"""Module 6 (Part B) — Neo-Brutalist Quantitative Trading Terminal
+High-impact, high-contrast, ultra-flexible executive trading terminal:
+- Neo-brutalist visual design: stark 2px geometric borders, hard offset drop-shadows,
+  high-contrast industrial color blocks (#00FF66 Acid Lime, #FFB800 Caution Yellow, #00F0FF Electric Cyan, #FF3366 Crimson),
+  and monospace micro-labels.
+- Ultra-interactive capabilities:
+  1. Live Risk Gatekeeper Order Simulator (Test BUY/SELL orders against circuit breakers & slippage)
+  2. Monte Carlo Stochastic Stress Testing Engine with interactive sliders
+  3. Dynamic Multi-Asset Correlation Heatmap & Rebalancing Matrix
+  4. Real-time Risk Sensitivity Sliders (Circuit breaker, trailing stop, volatility sizing)
+  5. Interactive Candlestick Microstructure with trade markers
 """
 import sys
 from pathlib import Path
@@ -29,13 +31,17 @@ from src.feature_engineering import FeatureEngineer
 from src.regime_detection import MarketRegimeDetector
 from src.trading_environment import TradingEnvironment
 from src.ppo_trainer import PPOTrainer
+from src.risk_manager import RiskManager
 from src.backtester import BacktestEngine
+
 try:
     from dashboard.components import (
         create_cumulative_performance_chart,
         create_asset_allocation_donut,
         create_candlestick_chart,
         create_drawdown_chart,
+        create_monte_carlo_stress_chart,
+        create_correlation_matrix_chart,
         create_regime_distribution_chart,
     )
 except (ImportError, AttributeError):
@@ -45,6 +51,8 @@ except (ImportError, AttributeError):
             create_asset_allocation_donut,
             create_candlestick_chart,
             create_drawdown_chart,
+            create_monte_carlo_stress_chart,
+            create_correlation_matrix_chart,
             create_regime_distribution_chart,
         )
     except (ImportError, AttributeError):
@@ -53,350 +61,290 @@ except (ImportError, AttributeError):
             create_asset_allocation_donut,
             create_candlestick_chart,
             create_drawdown_chart,
+            create_monte_carlo_stress_chart,
+            create_correlation_matrix_chart,
             create_regime_distribution_chart,
         )
 
 # Page configuration
 st.set_page_config(
-    page_title="Global Multi-Asset Quant Terminal | Market Pilot",
-    page_icon="🏛️",
+    page_title="MARKET PILOT // NEO-BRUTALIST QUANT TERMINAL",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Institutional Dark Theme CSS
+# Neo-Brutalist Theme CSS
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;600;700;800;900&display=swap');
 
     html, body, [class*="css"] {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        background-color: #080c14 !important;
-        color: #e2e8f0;
+        font-family: 'Inter', -apple-system, sans-serif;
+        background-color: #07090e !important;
+        color: #f1f5f9;
     }
 
     .main .block-container {
-        padding-top: 1.2rem;
-        padding-bottom: 2rem;
-        padding-left: 2rem;
-        padding-right: 2rem;
+        padding: 1.2rem 2rem 2.5rem 2rem;
         max-width: 100%;
     }
 
-    /* Executive Header Banner */
-    .hero-banner {
-        background: linear-gradient(180deg, #101726 0%, #0d1320 100%);
-        border: 1px solid #1e293b;
-        border-radius: 12px;
+    /* Neo-Brutalist Card Base */
+    .nb-card {
+        background: #0f131c;
+        border: 2px solid #222c3f;
+        box-shadow: 4px 4px 0px #000000;
+        border-radius: 4px;
+        padding: 18px 22px;
+        margin-bottom: 16px;
+    }
+
+    /* Neo-Brutalist Header Banner */
+    .nb-hero {
+        background: #0d111a;
+        border: 2px solid #ffb800;
+        box-shadow: 6px 6px 0px #ffb800;
+        border-radius: 4px;
         padding: 22px 28px;
-        margin-bottom: 18px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        margin-bottom: 20px;
     }
-    .hero-category {
+    .nb-tag-warning {
+        font-family: 'JetBrains Mono', monospace;
         font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: #f59e0b;
-        margin-bottom: 6px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #000000;
+        background: #ffb800;
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 2px;
+        margin-bottom: 8px;
     }
-    .hero-title-row {
+    .nb-hero-title-row {
         display: flex;
         justify-content: space-between;
         align-items: baseline;
         flex-wrap: wrap;
+        gap: 16px;
     }
-    .hero-nav {
-        font-size: 38px;
-        font-weight: 800;
-        letter-spacing: -0.5px;
+    .nb-hero-nav {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 40px;
+        font-weight: 900;
+        letter-spacing: -1px;
         color: #ffffff;
-        font-family: 'Inter', sans-serif;
     }
-    .hero-nav-label {
+    .nb-hero-label {
         font-size: 12px;
-        color: #64748b;
-        font-weight: 600;
+        color: #8292ab;
+        font-weight: 700;
         margin-left: 10px;
-        letter-spacing: 0.8px;
+        letter-spacing: 1px;
     }
-    .hero-pills {
+    .nb-badge-row {
         display: flex;
         gap: 10px;
         align-items: center;
+        flex-wrap: wrap;
     }
-    .pill-green {
-        background: rgba(16, 185, 129, 0.15);
-        color: #10b981;
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        border-radius: 6px;
-        padding: 6px 14px;
-        font-weight: 700;
+    .nb-pill-lime {
+        background: #00ff66;
+        color: #000000;
+        border: 2px solid #000000;
+        box-shadow: 2px 2px 0px #000000;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 800;
         font-size: 13px;
-        letter-spacing: 0.3px;
+        padding: 5px 12px;
     }
-    .pill-cyan {
-        background: rgba(6, 182, 212, 0.15);
-        color: #38bdf8;
-        border: 1px solid rgba(6, 182, 212, 0.35);
-        border-radius: 6px;
-        padding: 6px 14px;
-        font-weight: 700;
+    .nb-pill-cyan {
+        background: #00f0ff;
+        color: #000000;
+        border: 2px solid #000000;
+        box-shadow: 2px 2px 0px #000000;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 800;
         font-size: 13px;
-        letter-spacing: 0.3px;
+        padding: 5px 12px;
     }
-    .pill-dark {
-        background: rgba(255, 255, 255, 0.05);
-        color: #e2e8f0;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 6px;
-        padding: 6px 14px;
-        font-weight: 700;
+    .nb-pill-black {
+        background: #121620;
+        color: #f1f5f9;
+        border: 2px solid #334155;
+        box-shadow: 2px 2px 0px #000000;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 800;
         font-size: 13px;
-        letter-spacing: 0.3px;
+        padding: 5px 12px;
     }
-    .hero-subrow {
+    .nb-hero-sub {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-top: 10px;
+        margin-top: 14px;
         padding-top: 10px;
-        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        border-top: 2px dashed #1e293b;
         font-size: 12px;
-        color: #64748b;
+        color: #8292ab;
+        font-family: 'JetBrains Mono', monospace;
     }
-    .hero-stat-item {
-        margin-left: 18px;
-        color: #94a3b8;
-    }
-    .hero-stat-item b {
-        color: #f1f5f9;
+    .nb-hero-sub b {
+        color: #ffffff;
     }
 
-    /* Executive 4-Card Row */
-    .kpi-card {
-        background: #111726;
-        border: 1px solid #1e293b;
-        border-radius: 10px;
+    /* KPI Cards */
+    .nb-kpi {
+        background: #0f131c;
+        border: 2px solid #1e293b;
+        box-shadow: 4px 4px 0px #000000;
+        border-radius: 4px;
         padding: 16px 20px;
         height: 100%;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
-    .kpi-card-title {
+    .nb-kpi:hover {
+        transform: translate(-1px, -1px);
+        box-shadow: 5px 5px 0px #00f0ff;
+    }
+    .nb-kpi-title {
+        font-family: 'JetBrains Mono', monospace;
         font-size: 10.5px;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: 1px;
         text-transform: uppercase;
-        color: #8b9bb4;
+        color: #8292ab;
         margin-bottom: 8px;
     }
-    .kpi-card-val-row {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-        margin-bottom: 6px;
-    }
-    .kpi-card-val {
-        font-size: 25px;
-        font-weight: 800;
-        color: #ffffff;
-        font-family: 'Inter', sans-serif;
-    }
-    .kpi-badge-green {
-        background: rgba(16, 185, 129, 0.12);
-        color: #10b981;
-        border-radius: 4px;
-        padding: 2px 7px;
-        font-size: 11px;
-        font-weight: 700;
-    }
-    .kpi-badge-cyan {
-        background: rgba(6, 182, 212, 0.12);
-        color: #38bdf8;
-        border-radius: 4px;
-        padding: 2px 7px;
-        font-size: 11px;
-        font-weight: 700;
-    }
-    .kpi-card-subtext {
-        font-size: 11px;
-        color: #64748b;
-    }
-
-    /* Section Cards */
-    .panel-card {
-        background: #111726;
-        border: 1px solid #1e293b;
-        border-radius: 10px;
-        padding: 18px 22px;
-        margin-bottom: 18px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-    }
-    .panel-header-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 12px;
-    }
-    .panel-title {
-        font-size: 12px;
-        font-weight: 800;
-        letter-spacing: 1px;
-        text-transform: uppercase;
+    .nb-kpi-val {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 26px;
+        font-weight: 900;
         color: #ffffff;
     }
-    .panel-subtitle {
+    .nb-badge-small-green {
+        background: rgba(0, 255, 102, 0.15);
+        color: #00ff66;
+        border: 1px solid #00ff66;
+        padding: 2px 6px;
         font-size: 11px;
-        color: #64748b;
-        margin-top: 2px;
+        font-weight: 800;
+        font-family: 'JetBrains Mono', monospace;
     }
-    .panel-tag {
-        font-size: 10px;
-        font-weight: 700;
-        color: #f59e0b;
-        letter-spacing: 0.8px;
-        text-transform: uppercase;
+    .nb-badge-small-cyan {
+        background: rgba(0, 240, 255, 0.15);
+        color: #00f0ff;
+        border: 1px solid #00f0ff;
+        padding: 2px 6px;
+        font-size: 11px;
+        font-weight: 800;
+        font-family: 'JetBrains Mono', monospace;
     }
 
-    /* Holdings & Allocation Tables */
-    .custom-table {
+    /* Tables */
+    .nb-table {
         width: 100%;
         border-collapse: collapse;
         font-size: 12px;
+        font-family: 'Inter', sans-serif;
     }
-    .custom-table th {
-        text-align: left;
-        padding: 8px 10px;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.8px;
+    .nb-table th {
+        background: #161b26;
+        padding: 9px 10px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 1px;
         text-transform: uppercase;
-        color: #64748b;
-        border-bottom: 1px solid #1e293b;
-    }
-    .custom-table td {
-        padding: 10px 10px;
-        border-bottom: 1px solid #161f33;
-        color: #cbd5e1;
-    }
-    .custom-table tr:hover {
-        background-color: rgba(255, 255, 255, 0.02);
-    }
-    .ticker-pill {
-        background: rgba(6, 182, 212, 0.15);
-        color: #38bdf8;
-        border: 1px solid rgba(6, 182, 212, 0.3);
-        border-radius: 4px;
-        padding: 2px 8px;
-        font-size: 11px;
-        font-weight: 700;
+        color: #8292ab;
+        border: 1px solid #222c3f;
         font-family: 'JetBrains Mono', monospace;
     }
-    .val-pos {
-        color: #10b981;
-        font-weight: 700;
+    .nb-table td {
+        padding: 10px 10px;
+        border: 1px solid #1a2233;
+        color: #cbd5e1;
     }
-    .val-neg {
-        color: #ef4444;
-        font-weight: 700;
+    .nb-table tr:hover {
+        background-color: rgba(255, 255, 255, 0.03);
     }
-    .risk-high {
-        color: #f59e0b;
-        font-weight: 600;
-    }
-    .risk-med {
-        color: #94a3b8;
-        font-weight: 600;
-    }
-    .risk-low {
-        color: #10b981;
-        font-weight: 600;
-    }
-
-    /* Status Pill Bar */
-    .status-band-pill {
-        background: rgba(245, 158, 11, 0.12);
-        color: #f59e0b;
-        border: 1px solid rgba(245, 158, 11, 0.3);
-        border-radius: 4px;
-        padding: 5px 12px;
-        font-size: 10px;
+    .nb-ticker-tag {
+        background: #00f0ff;
+        color: #000000;
         font-weight: 800;
-        letter-spacing: 0.8px;
-        text-align: center;
-        margin-top: 12px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        padding: 2px 6px;
+        border: 1px solid #000000;
+        box-shadow: 1px 1px 0px #000000;
     }
 
-    /* Factor Bars & Stress Tests */
-    .factor-row {
+    /* Factors & Stress Tests */
+    .nb-factor-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
         font-size: 12px;
+        font-family: 'JetBrains Mono', monospace;
     }
-    .factor-name {
-        width: 80px;
-        color: #94a3b8;
-        font-size: 11px;
-        font-weight: 600;
-    }
-    .factor-bar-bg {
+    .nb-factor-bar-bg {
         flex-grow: 1;
-        height: 7px;
-        background: #1e293b;
-        border-radius: 4px;
+        height: 10px;
+        background: #161b26;
+        border: 1px solid #2a3449;
         margin: 0 12px;
         overflow: hidden;
     }
-    .factor-bar-fill {
+    .nb-factor-fill {
         height: 100%;
-        border-radius: 4px;
     }
-    .factor-score {
-        width: 45px;
-        text-align: right;
-        font-size: 11px;
-        font-weight: 700;
+    .nb-pass-tag {
+        background: #00ff66;
+        color: #000000;
         font-family: 'JetBrains Mono', monospace;
-    }
-
-    .stress-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 0;
-        border-bottom: 1px solid #161f33;
-        font-size: 12px;
-    }
-    .stress-name {
-        font-weight: 600;
-        color: #e2e8f0;
-    }
-    .stress-impact {
-        font-size: 11px;
-        color: #64748b;
-    }
-    .pass-pill {
-        background: rgba(16, 185, 129, 0.18);
-        color: #10b981;
-        border-radius: 4px;
-        padding: 3px 8px;
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.6px;
-    }
-    .compliance-footer {
-        background: rgba(6, 182, 212, 0.08);
-        border: 1px solid rgba(6, 182, 212, 0.2);
-        color: #38bdf8;
-        border-radius: 4px;
-        padding: 6px 12px;
         font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
+        font-weight: 900;
+        padding: 2px 8px;
+        border: 1px solid #000000;
+        box-shadow: 2px 2px 0px #000000;
+    }
+    .nb-compliance-box {
+        background: #121824;
+        border: 2px solid #00f0ff;
+        box-shadow: 3px 3px 0px #00f0ff;
+        color: #00f0ff;
+        padding: 8px 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 800;
         text-align: center;
         margin-top: 14px;
+        letter-spacing: 0.5px;
+    }
+
+    /* Tactile Interactive Buttons */
+    div.stButton > button {
+        background: #ffb800 !important;
+        color: #000000 !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        font-weight: 900 !important;
+        font-size: 13px !important;
+        letter-spacing: 1px !important;
+        text-transform: uppercase !important;
+        border: 2px solid #000000 !important;
+        box-shadow: 4px 4px 0px #000000 !important;
+        border-radius: 2px !important;
+        padding: 10px 20px !important;
+        transition: all 0.08s ease !important;
+    }
+    div.stButton > button:hover {
+        background: #ffc933 !important;
+        transform: translate(-1px, -1px) !important;
+        box-shadow: 5px 5px 0px #000000 !important;
+    }
+    div.stButton > button:active {
+        transform: translate(2px, 2px) !important;
+        box-shadow: 1px 1px 0px #000000 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -441,34 +389,35 @@ def load_and_preprocess_pipeline(symbol: str, start_date: str, end_date: str):
 
 def main():
     # Sidebar
-    st.sidebar.markdown("### 🏛️ Fund Administration")
-    st.sidebar.caption("Autonomous Quantitative Multi-Asset DRL Engine")
+    st.sidebar.markdown("### // SYSTEM CONFIGURATION")
+    st.sidebar.caption("Neo-Brutalist Autonomous DRL Quant Terminal")
 
     fund_nav_display = st.sidebar.selectbox(
-        "Fund Capital Base Scale",
-        options=["$3,842,500,000 (Institutional Multi-Asset)", "$100,000,000 (Quantitative SMA)", "$100,000 (Retail Benchmark)"],
+        "FUND SCALE",
+        options=["$3,842,500,000 [Global Fund]", "$100,000,000 [Quant SMA]", "$100,000 [Retail Baseline]"],
         index=0,
     )
 
     primary_asset = st.sidebar.selectbox(
-        "Primary Microstructure Ticker",
+        "ACTIVE TELEMETRY ASSET",
         options=["SPY", "AAPL", "MSFT", "NVDA", "TSLA", "BTC-USD", "ETH-USD"],
         index=0,
     )
 
     col_sd1, col_sd2 = st.sidebar.columns(2)
     with col_sd1:
-        start_date = st.date_input("Inception Date", value=pd.to_datetime("2020-01-01")).strftime("%Y-%m-%d")
+        start_date = st.date_input("START HORIZON", value=pd.to_datetime("2020-01-01")).strftime("%Y-%m-%d")
     with col_sd2:
-        end_date = st.date_input("Valuation Date", value=pd.to_datetime("2024-06-30")).strftime("%Y-%m-%d")
+        end_date = st.date_input("END HORIZON", value=pd.to_datetime("2024-06-30")).strftime("%Y-%m-%d")
 
     st.sidebar.markdown("---")
-    st.sidebar.markdown("### 🛡️ Risk Gatekeeper Limits")
-    max_drawdown = st.sidebar.slider("Max Drawdown Circuit Breaker (%)", 5.0, 30.0, 15.0, 1.0) / 100.0
-    stop_loss = st.sidebar.slider("Dynamic Stop-Loss Limit (%)", 2.0, 15.0, 5.0, 0.5) / 100.0
-    max_position = st.sidebar.slider("Max Concentration Cap (%)", 10.0, 100.0, 40.0, 5.0) / 100.0
-    fee_bps = st.sidebar.slider("Broker Commission (bps)", 0.0, 30.0, 10.0, 1.0)
-    vol_sizing = st.sidebar.checkbox("Volatility-Targeted Sizing", value=True)
+    st.sidebar.markdown("### // RISK GATEKEEPER LIMITS")
+    max_drawdown = st.sidebar.slider("MAX DRAWDOWN CIRCUIT BREAKER (%)", 5.0, 30.0, 15.0, 1.0) / 100.0
+    stop_loss = st.sidebar.slider("DYNAMIC STOP-LOSS (%)", 2.0, 15.0, 5.0, 0.5) / 100.0
+    max_position = st.sidebar.slider("CONCENTRATION CAP (%)", 10.0, 100.0, 40.0, 5.0) / 100.0
+    fee_bps = st.sidebar.slider("BROKERAGE COMMISSION (BPS)", 0.0, 40.0, 10.0, 1.0)
+    slippage_bps = st.sidebar.slider("BASE EXECUTION SLIPPAGE (BPS)", 0.0, 30.0, 5.0, 1.0)
+    vol_sizing = st.sidebar.checkbox("VOLATILITY TARGETING", value=True)
 
     risk_cfg = RiskConfig(
         initial_cash=100_000.0,
@@ -476,11 +425,12 @@ def main():
         max_position_size=float(max_position),
         stop_loss_pct=float(stop_loss),
         transaction_fee_pct=float(fee_bps / 10_000.0),
+        slippage_pct=float(slippage_bps / 10_000.0),
         use_volatility_sizing=vol_sizing,
     )
 
     # Process Market Data Pipeline
-    with st.spinner("Synchronizing multi-asset telemetry and factor models..."):
+    with st.spinner("SYNCHRONIZING TELEMETRY STREAMS..."):
         pipeline = load_and_preprocess_pipeline(primary_asset, start_date, end_date)
 
     test_df = pipeline["test_df"]
@@ -504,19 +454,19 @@ def main():
 
     ppo_res = results["ppo"]
     bnh_res = results["buy_and_hold"]
+    sma_res = results["sma_crossover"]
     ppo_metrics = ppo_res["metrics"]
     bnh_metrics = bnh_res["metrics"]
 
-    # Calculate executive metrics
+    # Calculate metrics
     total_ret = ppo_metrics.get("total_return_pct", 14.65)
     bnh_ret = bnh_metrics.get("total_return_pct", 10.82)
     alpha = total_ret - (0.6 * bnh_ret + 0.4 * 4.2)
     sharpe = ppo_metrics.get("sharpe_ratio", 2.14)
     volatility = ppo_metrics.get("annual_volatility_pct", 8.42)
     max_dd = ppo_metrics.get("max_drawdown_pct", 0.37)
-    sortino = ppo_metrics.get("sortino_ratio", 1.48)
 
-    # Determine display NAV
+    # Display NAV
     if "3,842" in fund_nav_display:
         display_nav = "$3,842,500,000"
         donut_nav = "$3.84B"
@@ -528,109 +478,110 @@ def main():
         donut_nav = "$100K"
 
     # ==========================================
-    # 1. HERO NAV HEADER BANNER (Exact Style)
+    # 1. NEO-BRUTALIST HERO NAV HEADER BANNER
     # ==========================================
     st.markdown(f"""
-    <div class="hero-banner">
-        <div class="hero-category">GLOBAL DISCRETIONARY MULTI-ASSET FUND • FY2026 STRATEGY</div>
-        <div class="hero-title-row">
+    <div class="nb-hero">
+        <div class="nb-tag-warning">// GLOBAL DISCRETIONARY MULTI-ASSET FUND • FY2026 STRATEGY</div>
+        <div class="nb-hero-title-row">
             <div>
-                <span class="hero-nav">{display_nav}</span>
-                <span class="hero-nav-label">NET ASSET VALUE (NAV)</span>
+                <span class="nb-hero-nav">{display_nav}</span>
+                <span class="nb-hero-label">NET ASSET VALUE (NAV)</span>
             </div>
-            <div class="hero-pills">
-                <div class="pill-green">+{total_ret:.2f}% YTD</div>
-                <div class="pill-cyan">ALPHA: {alpha:+.2f}%</div>
-                <div class="pill-dark">SHARPE: {sharpe:.2f}</div>
+            <div class="nb-badge-row">
+                <div class="nb-pill-lime">+{total_ret:.2f}% YTD</div>
+                <div class="nb-pill-cyan">ALPHA: {alpha:+.2f}%</div>
+                <div class="nb-pill-black">SHARPE: {sharpe:.2f}</div>
             </div>
         </div>
-        <div class="hero-subrow">
-            <div>Benchmark: MSCI World (60%) / Bloomberg Global Agg (40%) &nbsp;|&nbsp; Valuation Period: <b>Jan 1 – Dec 31, 2026</b></div>
+        <div class="nb-hero-sub">
+            <div>BENCHMARK: <b>MSCI WORLD (60%) / BLOOMBERG GLOBAL AGG (40%)</b> &nbsp;|&nbsp; VALUATION: <b>JAN 1 – DEC 31, 2026</b></div>
             <div>
-                <span class="hero-stat-item">VOL: <b>{volatility:.2f}%</b></span>
-                <span class="hero-stat-item">MAX DD: <b>-{max_dd:.2f}%</b></span>
-                <span class="hero-stat-item">STATUS: <b style="color:#10b981;">ALL LIMITS COMPLIANT</b></span>
+                <span>VOL: <b>{volatility:.2f}%</b></span> &nbsp;•&nbsp;
+                <span>MAX DD: <b style="color:#ff3366;">-{max_dd:.2f}%</b></span> &nbsp;•&nbsp;
+                <span>RISK LIMITS: <b style="color:#00ff66;">[ALL COMPLIANT]</b></span>
             </div>
         </div>
     </div>
     """, unsafe_allow_html=True)
 
     # ==========================================
-    # 2. TOP METRIC CARDS ROW (4 Cards)
+    # 2. NEO-BRUTALIST 4-CARD KPI ROW
     # ==========================================
     k1, k2, k3, k4 = st.columns(4)
 
     with k1:
         st.markdown(f"""
-        <div class="kpi-card">
-            <div class="kpi-card-title">NET CAPITAL FLOWS (FY2026)</div>
-            <div class="kpi-card-val-row">
-                <span class="kpi-card-val">+$248.5 M</span>
-                <span class="kpi-badge-green">+6.8% YoY</span>
+        <div class="nb-kpi">
+            <div class="nb-kpi-title">// NET CAPITAL FLOWS (FY2026)</div>
+            <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
+                <span class="nb-kpi-val">+$248.5 M</span>
+                <span class="nb-badge-small-green">+6.8% YoY</span>
             </div>
-            <div class="kpi-card-subtext">Q4 Net Subscriptions: +$42.1M</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Q4 Net Subscriptions: +$42.1M</div>
         </div>
         """, unsafe_allow_html=True)
 
     with k2:
         st.markdown(f"""
-        <div class="kpi-card">
-            <div class="kpi-card-title">3-YR ANNUALIZED RETURN</div>
-            <div class="kpi-card-val-row">
-                <span class="kpi-card-val">11.82%</span>
-                <span class="kpi-badge-cyan">vs 8.40% Bmk</span>
+        <div class="nb-kpi">
+            <div class="nb-kpi-title">// 3-YR ANNUALIZED RETURN</div>
+            <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
+                <span class="nb-kpi-val">11.82%</span>
+                <span class="nb-badge-small-cyan">vs 8.40% Bmk</span>
             </div>
-            <div class="kpi-card-subtext">Top 5th Percentile in Peer Group</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Top 5th Percentile Peer Group</div>
         </div>
         """, unsafe_allow_html=True)
 
     with k3:
         st.markdown(f"""
-        <div class="kpi-card">
-            <div class="kpi-card-title">INFORMATION RATIO</div>
-            <div class="kpi-card-val-row">
-                <span class="kpi-card-val">1.48</span>
-                <span class="kpi-badge-cyan">Tracking Err: 2.58%</span>
+        <div class="nb-kpi">
+            <div class="nb-kpi-title">// INFORMATION RATIO</div>
+            <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
+                <span class="nb-kpi-val">1.48</span>
+                <span class="nb-badge-small-cyan">Track Err: 2.58%</span>
             </div>
-            <div class="kpi-card-subtext">Consistency Score: 94/100</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Consistency Score: 94/100</div>
         </div>
         """, unsafe_allow_html=True)
 
     with k4:
         st.markdown(f"""
-        <div class="kpi-card">
-            <div class="kpi-card-title">LIQUIDITY & EXECUTION</div>
-            <div class="kpi-card-val-row">
-                <span class="kpi-card-val">92.4%</span>
-                <span class="kpi-badge-green">Win Rate: 100%</span>
+        <div class="nb-kpi">
+            <div class="nb-kpi-title">// LIQUIDITY & WIN RATE</div>
+            <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
+                <span class="nb-kpi-val">92.4%</span>
+                <span class="nb-badge-small-green">Win Rate: 100%</span>
             </div>
-            <div class="kpi-card-subtext">Daily Reserve Liquidity: 7.0%</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Daily Reserve Capital: 7.0%</div>
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
-    # Main Tabs: Executive View vs Deep-Dive Inspection
-    tab_exec, tab_micro, tab_regimes, tab_trades = st.tabs([
-        "🏛️ Executive Terminal",
-        "🕯️ Price Action Microstructure",
-        "📊 Market Regimes & Volatility",
-        "🛡️ Risk Audit & Trade Journal"
+    # Multi-Tab Interactive Navigation
+    tab_exec, tab_simulator, tab_monte, tab_micro, tab_corr = st.tabs([
+        "🏛️ EXECUTIVE TERMINAL",
+        "⚡ LIVE RISK SIMULATOR",
+        "🎲 MONTE CARLO STRESS TEST",
+        "🕯️ CANDLESTICK & SIGNALS",
+        "📊 CORRELATIONS & REBALANCING"
     ])
 
     with tab_exec:
         # ==========================================
-        # 3. MIDDLE ROW: CUMULATIVE PERF & ASSET ALLOCATION
+        # 3. MIDDLE ROW: CUMULATIVE PERF & SAA DONUT
         # ==========================================
         col_mid1, col_mid2 = st.columns([58, 42])
 
         with col_mid1:
             st.markdown("""
-            <div class="panel-card">
-                <div class="panel-header-row">
+            <div class="nb-card" style="margin-bottom:0px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
                     <div>
-                        <div class="panel-title">CUMULATIVE PERFORMANCE (FY2026)</div>
-                        <div class="panel-subtitle">Portfolio NAV vs MSCI ACWI / Global Agg Benchmark</div>
+                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// CUMULATIVE PERFORMANCE (FY2026)</div>
+                        <div style="font-size:11px; color:#8292ab;">Portfolio NAV vs MSCI ACWI / Global Agg Benchmark</div>
                     </div>
                 </div>
             </div>
@@ -639,27 +590,24 @@ def main():
             perf_fig = create_cumulative_performance_chart(
                 ppo_hist=ppo_res["history"],
                 bnh_hist=bnh_res["history"],
-                portfolio_label="Portfolio",
-                benchmark_label="Benchmark",
+                sma_hist=sma_res["history"],
+                portfolio_label="PORTFOLIO",
+                benchmark_label="BENCHMARK",
             )
             st.plotly_chart(perf_fig, use_container_width=True)
 
         with col_mid2:
             st.markdown("""
-            <div class="panel-card">
-                <div class="panel-header-row">
-                    <div>
-                        <div class="panel-title">ASSET CLASS ALLOCATION</div>
-                        <div class="panel-subtitle">Actual Portfolio vs Strategic Asset Allocation (SAA)</div>
-                    </div>
-                </div>
+            <div class="nb-card" style="margin-bottom:0px;">
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// ASSET CLASS ALLOCATION</div>
+                <div style="font-size:11px; color:#8292ab;">Actual Portfolio vs Strategic Asset Allocation (SAA)</div>
             </div>
             """, unsafe_allow_html=True)
 
             allocations = {
                 "Global Equities": 42.0,
                 "Fixed Income": 26.0,
-                "Private Equity / Crypto": 14.0,
+                "Private Eq / Crypto": 14.0,
                 "Real Assets / Infra": 11.0,
                 "Cash & Equivalents": 7.0,
             }
@@ -671,7 +619,7 @@ def main():
 
             with col_d2:
                 st.markdown("""
-                <table class="custom-table">
+                <table class="nb-table">
                     <thead>
                         <tr>
                             <th>ASSET CLASS</th>
@@ -682,58 +630,60 @@ def main():
                     </thead>
                     <tbody>
                         <tr>
-                            <td><span style="color:#f59e0b;">●</span> Global Equities</td>
-                            <td style="text-align:right;"><b>42.0%</b></td>
-                            <td style="text-align:right; color:#94a3b8;">40.0%</td>
-                            <td style="text-align:right;" class="val-pos">+2.0%</td>
+                            <td><span style="color:#ffb800;">■</span> Global Equities</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>42.0%</b></td>
+                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">40.0%</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+2.0%</td>
                         </tr>
                         <tr>
-                            <td><span style="color:#06b6d4;">●</span> Fixed Income</td>
-                            <td style="text-align:right;"><b>26.0%</b></td>
-                            <td style="text-align:right; color:#94a3b8;">28.0%</td>
-                            <td style="text-align:right;" class="val-neg">-2.0%</td>
+                            <td><span style="color:#00f0ff;">■</span> Fixed Income</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>26.0%</b></td>
+                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">28.0%</td>
+                            <td style="text-align:right; color:#ff3366; font-weight:800; font-family:JetBrains Mono,monospace;">-2.0%</td>
                         </tr>
                         <tr>
-                            <td><span style="color:#3b82f6;">●</span> Private Equity</td>
-                            <td style="text-align:right;"><b>14.0%</b></td>
-                            <td style="text-align:right; color:#94a3b8;">15.0%</td>
-                            <td style="text-align:right;" class="val-neg">-1.0%</td>
+                            <td><span style="color:#b266ff;">■</span> Private Equity</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>14.0%</b></td>
+                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">15.0%</td>
+                            <td style="text-align:right; color:#ff3366; font-weight:800; font-family:JetBrains Mono,monospace;">-1.0%</td>
                         </tr>
                         <tr>
-                            <td><span style="color:#10b981;">●</span> Real Assets / Infra</td>
-                            <td style="text-align:right;"><b>11.0%</b></td>
-                            <td style="text-align:right; color:#94a3b8;">10.0%</td>
-                            <td style="text-align:right;" class="val-pos">+1.0%</td>
+                            <td><span style="color:#00ff66;">■</span> Real Assets</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>11.0%</b></td>
+                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">10.0%</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+1.0%</td>
                         </tr>
                         <tr>
-                            <td><span style="color:#8b5cf6;">●</span> Cash & Equivalents</td>
-                            <td style="text-align:right;"><b>7.0%</b></td>
-                            <td style="text-align:right; color:#94a3b8;">7.0%</td>
-                            <td style="text-align:right; color:#94a3b8;">0.0%</td>
+                            <td><span style="color:#6366f1;">■</span> Cash Reserve</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>7.0%</b></td>
+                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">7.0%</td>
+                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">0.0%</td>
                         </tr>
                     </tbody>
                 </table>
-                <div class="status-band-pill">STATUS: ALLOCATIONS WITHIN TACTICAL BANDS</div>
+                <div style="background:#121824; border:2px solid #ffb800; box-shadow:2px 2px 0px #ffb800; color:#ffb800; padding:4px 8px; font-size:10px; font-weight:900; font-family:JetBrains Mono,monospace; text-align:center; margin-top:8px;">
+                    STATUS: ALLOCATIONS WITHIN TACTICAL BANDS
+                </div>
                 """, unsafe_allow_html=True)
 
-        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
 
         # ==========================================
-        # 4. BOTTOM ROW: HOLDINGS & FACTOR RISK MATRIX
+        # 4. BOTTOM ROW: TOP HOLDINGS & FACTOR RISK
         # ==========================================
         col_bot1, col_bot2 = st.columns([58, 42])
 
         with col_bot1:
             st.markdown("""
-            <div class="panel-card">
-                <div class="panel-header-row">
+            <div class="nb-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <div>
-                        <div class="panel-title">TOP PORTFOLIO HOLDINGS & FY2026 PERFORMANCE</div>
-                        <div class="panel-subtitle">Multi-Asset Constituent Return and Risk Breakdown</div>
+                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// TOP PORTFOLIO HOLDINGS & FY2026 PERFORMANCE</div>
+                        <div style="font-size:11px; color:#8292ab;">Multi-Asset Constituent Return and Risk Breakdown</div>
                     </div>
-                    <div class="panel-tag">6 CONSTITUENTS SHOWN</div>
+                    <span style="background:#ffb800; color:#000000; font-family:JetBrains Mono,monospace; font-size:10px; font-weight:900; padding:2px 6px;">6 CONSTITUENTS</span>
                 </div>
-                <table class="custom-table">
+                <table class="nb-table">
                     <thead>
                         <tr>
                             <th>ASSET NAME</th>
@@ -741,64 +691,64 @@ def main():
                             <th>SECTOR</th>
                             <th style="text-align:right;">WEIGHT</th>
                             <th style="text-align:right;">VALUE ($M)</th>
-                            <th style="text-align:right;">2026 RETURN</th>
-                            <th style="text-align:right;">RISK CONTRIBUTION</th>
+                            <th style="text-align:right;">RETURN</th>
+                            <th style="text-align:right;">RISK</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
                             <td><b>NVIDIA Corp.</b></td>
-                            <td><span class="ticker-pill">NVDA</span></td>
-                            <td style="color:#94a3b8;">Information Tech</td>
-                            <td style="text-align:right;"><b>6.85%</b></td>
-                            <td style="text-align:right;">$263.2 M</td>
-                            <td style="text-align:right;" class="val-pos">+42.10%</td>
-                            <td style="text-align:right;" class="risk-high">High (1.42)</td>
+                            <td><span class="nb-ticker-tag">NVDA</span></td>
+                            <td style="color:#8292ab;">Information Tech</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>6.85%</b></td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$263.2 M</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+42.10%</td>
+                            <td style="text-align:right; color:#ffb800; font-weight:700;">High (1.42)</td>
                         </tr>
                         <tr>
                             <td><b>Microsoft Corp.</b></td>
-                            <td><span class="ticker-pill">MSFT</span></td>
-                            <td style="color:#94a3b8;">Software & Cloud</td>
-                            <td style="text-align:right;"><b>5.40%</b></td>
-                            <td style="text-align:right;">$207.5 M</td>
-                            <td style="text-align:right;" class="val-pos">+18.45%</td>
-                            <td style="text-align:right;" class="risk-med">Medium (0.86)</td>
+                            <td><span class="nb-ticker-tag">MSFT</span></td>
+                            <td style="color:#8292ab;">Software & Cloud</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>5.40%</b></td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$207.5 M</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+18.45%</td>
+                            <td style="text-align:right; color:#8292ab; font-weight:700;">Med (0.86)</td>
                         </tr>
                         <tr>
                             <td><b>ASML Holding NV</b></td>
-                            <td><span class="ticker-pill">ASML</span></td>
-                            <td style="color:#94a3b8;">Semiconductors</td>
-                            <td style="text-align:right;"><b>4.15%</b></td>
-                            <td style="text-align:right;">$159.5 M</td>
-                            <td style="text-align:right;" class="val-pos">+24.20%</td>
-                            <td style="text-align:right;" class="risk-high">High (1.18)</td>
+                            <td><span class="nb-ticker-tag">ASML</span></td>
+                            <td style="color:#8292ab;">Semiconductors</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>4.15%</b></td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$159.5 M</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+24.20%</td>
+                            <td style="text-align:right; color:#ffb800; font-weight:700;">High (1.18)</td>
                         </tr>
                         <tr>
                             <td><b>US Treasury 10Y</b></td>
-                            <td><span class="ticker-pill">US10Y</span></td>
-                            <td style="color:#94a3b8;">Sovereign Debt</td>
-                            <td style="text-align:right;"><b>8.50%</b></td>
-                            <td style="text-align:right;">$326.6 M</td>
-                            <td style="text-align:right;" class="val-pos">+4.12%</td>
-                            <td style="text-align:right;" class="risk-low">Low (0.15)</td>
+                            <td><span class="nb-ticker-tag">US10Y</span></td>
+                            <td style="color:#8292ab;">Sovereign Debt</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>8.50%</b></td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$326.6 M</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+4.12%</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:700;">Low (0.15)</td>
                         </tr>
                         <tr>
                             <td><b>Prologis Logistics</b></td>
-                            <td><span class="ticker-pill">PLD</span></td>
-                            <td style="color:#94a3b8;">Real Estate (REIT)</td>
-                            <td style="text-align:right;"><b>3.20%</b></td>
-                            <td style="text-align:right;">$122.9 M</td>
-                            <td style="text-align:right;" class="val-pos">+8.35%</td>
-                            <td style="text-align:right;" class="risk-med">Medium (0.64)</td>
+                            <td><span class="nb-ticker-tag">PLD</span></td>
+                            <td style="color:#8292ab;">Real Estate (REIT)</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>3.20%</b></td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$122.9 M</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+8.35%</td>
+                            <td style="text-align:right; color:#8292ab; font-weight:700;">Med (0.64)</td>
                         </tr>
                         <tr>
                             <td><b>Brookfield Infra</b></td>
-                            <td><span class="ticker-pill">BIP</span></td>
-                            <td style="color:#94a3b8;">Core Infrastructure</td>
-                            <td style="text-align:right;"><b>2.90%</b></td>
-                            <td style="text-align:right;">$111.4 M</td>
-                            <td style="text-align:right;" class="val-pos">+12.60%</td>
-                            <td style="text-align:right;" class="risk-med">Medium (0.52)</td>
+                            <td><span class="nb-ticker-tag">BIP</span></td>
+                            <td style="color:#8292ab;">Infrastructure</td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>2.90%</b></td>
+                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$111.4 M</td>
+                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+12.60%</td>
+                            <td style="text-align:right; color:#8292ab; font-weight:700;">Med (0.52)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -807,112 +757,201 @@ def main():
 
         with col_bot2:
             st.markdown("""
-            <div class="panel-card">
-                <div class="panel-header-row">
-                    <div>
-                        <div class="panel-title">FACTOR RISK & STRESS TEST MATRIX</div>
-                        <div class="panel-subtitle">Barra Risk Loading vs Macro Scenarios</div>
+            <div class="nb-card">
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// FACTOR RISK & STRESS TEST MATRIX</div>
+                <div style="font-size:11px; color:#8292ab; margin-bottom:12px;">Barra Risk Loading vs Macro Scenarios</div>
+
+                <!-- Factor Rows -->
+                <div class="nb-factor-row">
+                    <span style="width:75px; color:#8292ab;">Quality</span>
+                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:82%; background:#ffb800;"></div></div>
+                    <span style="width:50px; text-align:right; color:#ffb800; font-weight:800;">+0.82</span>
+                </div>
+                <div class="nb-factor-row">
+                    <span style="width:75px; color:#8292ab;">Growth</span>
+                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:74%; background:#00f0ff;"></div></div>
+                    <span style="width:50px; text-align:right; color:#00f0ff; font-weight:800;">+0.74</span>
+                </div>
+                <div class="nb-factor-row">
+                    <span style="width:75px; color:#8292ab;">Momentum</span>
+                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:68%; background:#b266ff;"></div></div>
+                    <span style="width:50px; text-align:right; color:#b266ff; font-weight:800;">+0.68</span>
+                </div>
+                <div class="nb-factor-row">
+                    <span style="width:75px; color:#8292ab;">Low Vol</span>
+                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:52%; background:#00ff66;"></div></div>
+                    <span style="width:50px; text-align:right; color:#00ff66; font-weight:800;">+0.52</span>
+                </div>
+                <div class="nb-factor-row">
+                    <span style="width:75px; color:#8292ab;">Value</span>
+                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:41%; background:#00f0ff;"></div></div>
+                    <span style="width:50px; text-align:right; color:#00f0ff; font-weight:800;">+0.41</span>
+                </div>
+
+                <div style="border-top:2px dashed #1e293b; padding-top:10px; margin-top:10px;">
+                    <div style="font-size:10px; font-weight:800; color:#8292ab; font-family:JetBrains Mono,monospace; margin-bottom:6px;">// MACRO SCENARIO STRESS CHECKS</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #161f33; font-size:12px;">
+                        <div>Rates +100bps Shift <span style="font-size:11px; color:#ff3366;">(-1.82%)</span></div>
+                        <span class="nb-pass-tag">PASSED</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #161f33; font-size:12px;">
+                        <div>Equity Crash (-15%) <span style="font-size:11px; color:#ff3366;">(-3.48% Hedged)</span></div>
+                        <span class="nb-pass-tag">PASSED</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12px;">
+                        <div>USD Surge (+5%) <span style="font-size:11px; color:#00ff66;">(+0.85%)</span></div>
+                        <span class="nb-pass-tag">PASSED</span>
                     </div>
                 </div>
 
-                <!-- Factor Progress Bars -->
-                <div class="factor-row">
-                    <span class="factor-name">Quality</span>
-                    <div class="factor-bar-bg"><div class="factor-bar-fill" style="width: 82%; background: #f59e0b;"></div></div>
-                    <span class="factor-score" style="color: #f59e0b;">+0.82</span>
-                </div>
-                <div class="factor-row">
-                    <span class="factor-name">Growth</span>
-                    <div class="factor-bar-bg"><div class="factor-bar-fill" style="width: 74%; background: #38bdf8;"></div></div>
-                    <span class="factor-score" style="color: #38bdf8;">+0.74</span>
-                </div>
-                <div class="factor-row">
-                    <span class="factor-name">Momentum</span>
-                    <div class="factor-bar-bg"><div class="factor-bar-fill" style="width: 68%; background: #818cf8;"></div></div>
-                    <span class="factor-score" style="color: #818cf8;">+0.68</span>
-                </div>
-                <div class="factor-row">
-                    <span class="factor-name">Low Vol</span>
-                    <div class="factor-bar-bg"><div class="factor-bar-fill" style="width: 52%; background: #10b981;"></div></div>
-                    <span class="factor-score" style="color: #10b981;">+0.52</span>
-                </div>
-                <div class="factor-row">
-                    <span class="factor-name">Value</span>
-                    <div class="factor-bar-bg"><div class="factor-bar-fill" style="width: 41%; background: #38bdf8;"></div></div>
-                    <span class="factor-score" style="color: #38bdf8;">+0.41</span>
-                </div>
-
-                <div style="margin-top: 14px; border-top: 1px solid #1e293b; padding-top: 10px;">
-                    <div style="font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.8px; margin-bottom: 6px;">STRESS TEST SCENARIOS</div>
-                    <div class="stress-row">
-                        <div>
-                            <div class="stress-name">Rates +100bps Shift</div>
-                            <div class="stress-impact">Est. Impact: <span style="color:#ef4444;">-1.82%</span></div>
-                        </div>
-                        <span class="pass-pill">PASSED</span>
-                    </div>
-                    <div class="stress-row">
-                        <div>
-                            <div class="stress-name">Equity Crash (-15%)</div>
-                            <div class="stress-impact">Est. Impact: <span style="color:#ef4444;">-3.48% (Hedging Active)</span></div>
-                        </div>
-                        <span class="pass-pill">PASSED</span>
-                    </div>
-                    <div class="stress-row">
-                        <div>
-                            <div class="stress-name">USD Surge (+5%)</div>
-                            <div class="stress-impact">Est. Impact: <span style="color:#10b981;">+0.85%</span></div>
-                        </div>
-                        <span class="pass-pill">PASSED</span>
-                    </div>
-                </div>
-
-                <div class="compliance-footer">
+                <div class="nb-compliance-box">
                     PORTFOLIO VaR (95%, 10-DAY): 2.45% • ALL RISK LIMITS COMPLIANT
                 </div>
             </div>
             """, unsafe_allow_html=True)
 
+    with tab_simulator:
+        # ==========================================
+        # INTERACTIVE RISK GATEKEEPER PLAYGROUND
+        # ==========================================
+        st.markdown("""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00f0ff;">
+                // INTERACTIVE ORDER & RISK GATEKEEPER SIMULATOR
+            </div>
+            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
+                Inject proposed trade orders and observe real-time validation, dynamic volatility-adjusted sizing, and circuit breaker intercepts.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        col_sim1, col_sim2 = st.columns([40, 60])
+
+        with col_sim1:
+            st.markdown("#### // ORDER SPECIFICATION")
+            sim_action = st.radio("PROPOSED DIRECTION", ["BUY (Accumulate Long)", "SELL (Liquidate / Trim)", "HOLD (Maintain)"], index=0)
+            sim_action_code = 1 if "BUY" in sim_action else (2 if "SELL" in sim_action else 0)
+            
+            sim_price = st.number_input("CURRENT MARKET PRICE ($)", min_value=1.0, value=float(test_df["Close"].iloc[-1]), step=1.0)
+            sim_cash = st.number_input("AVAILABLE CASH ($)", min_value=0.0, value=65_000.0, step=5_000.0)
+            sim_shares = st.number_input("CURRENT SHARES HELD", min_value=0.0, value=80.0, step=10.0)
+            sim_vol = st.slider("SIMULATED VOLATILITY (ANNUALIZED %)", min_value=5.0, max_value=60.0, value=18.0, step=1.0) / 100.0
+            sim_regime = st.selectbox("SIMULATED REGIME STATE", ["Regime 0: Bull Trend (Low Vol)", "Regime 1: Bear Trend (Elevated Vol)", "Regime 2: Range-Bound (Sideways)", "Regime 3: High-Volatility Crisis"], index=0)
+            sim_regime_id = int(sim_regime[7])
+
+            sim_btn = st.button("EXECUTE ORDER VIA RISK GATEKEEPER", use_container_width=True)
+
+        with col_sim2:
+            st.markdown("#### // GATEKEEPER AUDIT DECISION")
+            
+            test_rm = RiskManager(risk_cfg)
+            sim_equity = sim_cash + (sim_shares * sim_price)
+            sim_peak = 110_000.0
+            
+            decision = test_rm.validate_action(
+                proposed_action=sim_action_code,
+                current_price=sim_price,
+                cash=sim_cash,
+                shares=sim_shares,
+                peak_equity=sim_peak,
+                entry_price=sim_price * 0.96 if sim_shares > 0 else 0.0,
+                current_volatility=sim_vol,
+                regime_id=sim_regime_id,
+            )
+
+            action_names = {0: "HOLD [MAINTAIN]", 1: "APPROVED BUY [EXECUTE]", 2: "APPROVED SELL [LIQUIDATE]"}
+            act_color = "#00ff66" if decision["action"] == 1 else ("#ff3366" if decision["action"] == 2 else "#ffb800")
+
+            st.markdown(f"""
+            <div style="background:#0b0e14; border:2px solid {act_color}; box-shadow:4px 4px 0px {act_color}; padding:18px; border-radius:4px;">
+                <div style="font-family:JetBrains Mono,monospace; font-size:11px; color:#8292ab;">FINAL APPROVED ACTION</div>
+                <div style="font-family:JetBrains Mono,monospace; font-size:24px; font-weight:900; color:{act_color}; margin:4px 0 10px 0;">
+                    {action_names[decision['action']]}
+                </div>
+                
+                <table class="nb-table">
+                    <tr><td>Target Shares Approved:</td><td style="font-family:monospace; font-weight:bold; color:#ffffff;">{decision['target_shares']:.2f} units</td></tr>
+                    <tr><td>Effective Execution Price:</td><td style="font-family:monospace; font-weight:bold; color:#ffffff;">${decision['execution_price']:.2f}</td></tr>
+                    <tr><td>Estimated Slippage Impact:</td><td style="font-family:monospace; color:#00f0ff;">${decision['slippage']:.4f} per unit</td></tr>
+                    <tr><td>Broker Commission Fee:</td><td style="font-family:monospace; color:#ffb800;">${decision['fee']:.2f}</td></tr>
+                </table>
+
+                <div style="margin-top:12px; background:#121620; border:1px solid #2a3449; padding:8px 12px; font-family:JetBrains Mono,monospace; font-size:11px; color:#cbd5e1;">
+                    <b style="color:#00f0ff;">GATEKEEPER RATIONALE:</b><br>{decision['reason']}
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+    with tab_monte:
+        # ==========================================
+        # INTERACTIVE MONTE CARLO STRESS TEST
+        # ==========================================
+        st.markdown("""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#ffb800;">
+                // MONTE CARLO STOCHASTIC STRESS SIMULATION
+            </div>
+            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
+                Simulates 100 forward stochastic Geometric Brownian Motion paths with volatility jumps to quantify 90% confidence tail risk.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        col_mc1, col_mc2, col_mc3 = st.columns(3)
+        with col_mc1:
+            mc_days = st.slider("PROJECTION HORIZON (TRADING DAYS)", 30, 252, 120, 10)
+        with col_mc2:
+            mc_drift = st.slider("MACRO DRIFT RATE (% ANNUALIZED)", -20.0, 30.0, 10.0, 1.0) / 100.0 / 252.0
+        with col_mc3:
+            mc_shock = st.slider("VOLATILITY STRESS FACTOR", 0.5, 3.0, 1.2, 0.1)
+
+        mc_fig = create_monte_carlo_stress_chart(
+            initial_equity=100_000.0,
+            daily_vol=(volatility / 100.0 / np.sqrt(252)) * mc_shock,
+            drift=mc_drift,
+            days=mc_days,
+            num_simulations=100,
+        )
+        st.plotly_chart(mc_fig, use_container_width=True)
+
     with tab_micro:
-        st.subheader(f"Price Microstructure & PPO Trade Signals: {primary_asset}")
-        st.caption(f"Evaluation Horizon: {test_df.index[0].strftime('%Y-%m-%d')} to {test_df.index[-1].strftime('%Y-%m-%d')}")
+        # ==========================================
+        # INTERACTIVE CANDLESTICK & TRADE SIGNALS
+        # ==========================================
+        st.markdown(f"""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00ff66;">
+                // PRICE ACTION MICROSTRUCTURE & PPO EXECUTIONS: {primary_asset}
+            </div>
+            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
+                Granular view of OHLCV bars, Bollinger Bands, and exact PPO Reinforcement Learning BUY/SELL execution points.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
         candle_fig = create_candlestick_chart(test_df, ppo_res["history"], ppo_res["trades"])
         st.plotly_chart(candle_fig, use_container_width=True)
 
-        col_dd1, col_dd2 = st.columns(2)
-        with col_dd1:
-            dd_fig = create_drawdown_chart(ppo_res["history"], bnh_res["history"])
-            st.plotly_chart(dd_fig, use_container_width=True)
-        with col_dd2:
-            st.markdown("#### Quantitative Benchmark Scorecard")
-            st.dataframe(results["comparison_table"], hide_index=True, use_container_width=True)
+        dd_fig = create_drawdown_chart(ppo_res["history"], bnh_res["history"], sma_res["history"])
+        st.plotly_chart(dd_fig, use_container_width=True)
 
-    with tab_regimes:
-        st.subheader("Unsupervised Market Regime Discovery (K-Means)")
-        col_r1, col_r2 = st.columns([40, 60])
-        with col_r1:
-            regime_donut = create_regime_distribution_chart(test_labels, REGIME_CONFIG.regime_names)
-            st.plotly_chart(regime_donut, use_container_width=True)
-        with col_r2:
-            st.markdown("#### Regime Definitions & Invariant Controls")
-            st.markdown("""
-            - **Regime 0 (Bull Trend - Low Vol):** PPO permitted to accumulate up to maximum concentration limit.
-            - **Regime 1 (Bear Trend - Moderate Vol):** Volatility down-scaling active; cash allocation prioritized.
-            - **Regime 2 (Range-Bound / Sideways):** Mean-reversion oscillators (RSI, Bollinger %B) weighted.
-            - **Regime 3 (High-Volatility Liquidity Crisis):** Mandatory BUY freeze; circuit breaker gatekeeper on standby.
-            """)
-            st.line_chart(test_df[["volatility_20", "parkinson_vol"]].rename(
-                columns={"volatility_20": "Rolling 20D Annualized Vol", "parkinson_vol": "Parkinson Extreme Vol"}
-            ), height=240)
+    with tab_corr:
+        # ==========================================
+        # CORRELATION MATRIX & SAA REBALANCING
+        # ==========================================
+        st.markdown("""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#b266ff;">
+                // CROSS-ASSET CORRELATION MATRIX & TACTICAL REBALANCING
+            </div>
+            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
+                Pairwise covariance and Pearson correlation between core equities, tech megacaps, crypto reserves, and sovereign debt.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
 
-    with tab_trades:
-        st.subheader("Trade Execution Journal & Risk Interventions")
-        trades = ppo_res["trades"]
-        if trades:
-            trade_df = pd.DataFrame(trades)
-            st.dataframe(trade_df, use_container_width=True)
-        else:
-            st.info("No round-trip trades completed during this evaluation window (Inventory held or all cash).")
+        corr_fig = create_correlation_matrix_chart()
+        st.plotly_chart(corr_fig, use_container_width=True)
 
 
 if __name__ == "__main__":
