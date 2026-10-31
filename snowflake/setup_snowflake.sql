@@ -1,0 +1,116 @@
+-- =====================================================================
+-- MARKET PILOT: Institutional AI Quant Trading Platform
+-- Snowflake Infrastructure DDL Script
+-- Initializes Warehouses, Databases, Schemas, Stages, and Quant Tables
+-- =====================================================================
+
+-- 1. Create Virtual Compute Warehouse
+CREATE WAREHOUSE IF NOT EXISTS QUANT_WH
+    WITH WAREHOUSE_SIZE = 'X-SMALL'
+    AUTO_SUSPEND = 60
+    AUTO_RESUME = TRUE
+    INITIALLY_SUSPENDED = TRUE
+    COMMENT = 'Virtual compute warehouse for Market Pilot Quant Engine';
+
+USE WAREHOUSE QUANT_WH;
+
+-- 2. Create Database & Schema
+CREATE DATABASE IF NOT EXISTS MARKET_PILOT_DB
+    COMMENT = 'AI Quant Trading database storing OHLCV telemetry and RL executions';
+
+USE DATABASE MARKET_PILOT_DB;
+
+CREATE SCHEMA IF NOT EXISTS QUANT_STRATEGY
+    COMMENT = 'Quantitative models, feature stores, and trade journals';
+
+USE SCHEMA QUANT_STRATEGY;
+
+-- 3. Create Internal Stages for Data & ML Models
+CREATE STAGE IF NOT EXISTS DATA_STAGE
+    DIRECTORY = (ENABLE = TRUE)
+    COMMENT = 'Internal stage for raw and processed financial timeseries';
+
+CREATE STAGE IF NOT EXISTS MODELS_STAGE
+    DIRECTORY = (ENABLE = TRUE)
+    COMMENT = 'Internal stage storing trained PPO agent weights, scalers, and regime models';
+
+-- 4. Create Market OHLCV Table (Clustered for Timeseries Fast Queries)
+CREATE TABLE IF NOT EXISTS MARKET_OHLCV (
+    TIMESTAMP TIMESTAMP_NTZ NOT NULL,
+    SYMBOL VARCHAR(16) NOT NULL,
+    OPEN FLOAT,
+    HIGH FLOAT,
+    LOW FLOAT,
+    CLOSE FLOAT NOT NULL,
+    VOLUME NUMBER(38,0),
+    INGESTED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (SYMBOL, TIMESTAMP)
+)
+CLUSTER BY (SYMBOL, TO_DATE(TIMESTAMP));
+
+-- 5. Create Engineered Features Table
+CREATE TABLE IF NOT EXISTS ENGINEERED_FEATURES (
+    TIMESTAMP TIMESTAMP_NTZ NOT NULL,
+    SYMBOL VARCHAR(16) NOT NULL,
+    CLOSE FLOAT,
+    RETURNS FLOAT,
+    DIST_SMA_20 FLOAT,
+    DIST_SMA_50 FLOAT,
+    RSI_14 FLOAT,
+    MACD_DIFF FLOAT,
+    BB_PCT FLOAT,
+    ATR_RATIO FLOAT,
+    VOLATILITY_20 FLOAT,
+    PARKINSON_VOL FLOAT,
+    REGIME_ID NUMBER(2,0),
+    REGIME_NAME VARCHAR(64),
+    P_BULL FLOAT,
+    P_BEAR FLOAT,
+    P_SIDEWAYS FLOAT,
+    P_CRISIS FLOAT,
+    PRIMARY KEY (SYMBOL, TIMESTAMP)
+)
+CLUSTER BY (SYMBOL, TO_DATE(TIMESTAMP));
+
+-- 6. Create Portfolio NAV Trajectory Table
+CREATE TABLE IF NOT EXISTS PORTFOLIO_NAV (
+    TIMESTAMP TIMESTAMP_NTZ NOT NULL,
+    STRATEGY_NAME VARCHAR(64) NOT NULL,
+    NAV FLOAT NOT NULL,
+    CASH FLOAT,
+    DRAWDOWN_PCT FLOAT,
+    RETURN_PCT FLOAT,
+    PRIMARY KEY (STRATEGY_NAME, TIMESTAMP)
+);
+
+-- 7. Create Trade Execution Journal
+CREATE TABLE IF NOT EXISTS TRADE_JOURNAL (
+    TRADE_ID VARCHAR(64) PRIMARY KEY,
+    TIMESTAMP TIMESTAMP_NTZ NOT NULL,
+    SYMBOL VARCHAR(16) NOT NULL,
+    ACTION VARCHAR(8) NOT NULL,
+    SHARES FLOAT NOT NULL,
+    EXECUTION_PRICE FLOAT NOT NULL,
+    TRANSACTION_FEE FLOAT,
+    SLIPPAGE_COST FLOAT,
+    PNL FLOAT,
+    PNL_PCT FLOAT,
+    RISK_INTERVENTION VARCHAR(256)
+);
+
+-- 8. Create Strategy Benchmark Scorecard
+CREATE TABLE IF NOT EXISTS BENCHMARK_SCORECARD (
+    STRATEGY VARCHAR(64) PRIMARY KEY,
+    TOTAL_RETURN_PCT FLOAT,
+    CAGR_PCT FLOAT,
+    SHARPE_RATIO FLOAT,
+    SORTINO_RATIO FLOAT,
+    CALMAR_RATIO FLOAT,
+    MAX_DRAWDOWN_PCT FLOAT,
+    ANNUAL_VOLATILITY_PCT FLOAT,
+    WIN_RATE_PCT FLOAT,
+    TOTAL_TRADES NUMBER(10,0),
+    UPDATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);
+
+SELECT 'Market Pilot Snowflake Infrastructure Successfully Initialized!' AS STATUS;
