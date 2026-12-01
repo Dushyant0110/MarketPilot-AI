@@ -110,38 +110,38 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Bright Modern Fintech Website CSS
+# Warm Editorial Modern Web CSS (Inspired by Anidaso 360)
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
-        background-color: #f8fafc !important;
-        color: #0f172a;
+        background-color: #faf8f5 !important;
+        color: #18181b;
     }
 
     .main .block-container {
-        padding: 1.2rem 2rem 2.5rem 2rem;
+        padding: 1.4rem 2.2rem 2.5rem 2.2rem;
         max-width: 100%;
     }
 
     .nb-card {
         background: #ffffff;
-        border: 1.5px solid #e2e8f0;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-        border-radius: 10px;
-        padding: 18px 22px;
+        border: 1px solid #e7e5e4;
+        box-shadow: 0 6px 20px rgba(24, 24, 27, 0.04);
+        border-radius: 16px;
+        padding: 20px 24px;
         margin-bottom: 16px;
     }
 
     .nb-hero {
-        background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
-        border: 1.5px solid #bfdbfe;
-        box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
-        border-radius: 12px;
-        padding: 22px 28px;
-        margin-bottom: 20px;
+        background: linear-gradient(135deg, #ffffff 0%, #fff7ed 55%, #ecfdf5 100%);
+        border: 1.5px solid #fed7aa;
+        box-shadow: 0 12px 32px rgba(234, 88, 12, 0.08);
+        border-radius: 20px;
+        padding: 26px 30px;
+        margin-bottom: 22px;
     }
     .nb-tag-warning {
         font-family: 'JetBrains Mono', monospace;
@@ -522,6 +522,7 @@ def main():
     volatility = active_metrics.get("annual_volatility_pct", 0.0)
     max_dd = active_metrics.get("max_drawdown_pct", 0.0)
     win_rate = active_metrics.get("win_rate", 0.0) * 100.0
+    dir_acc = active_metrics.get("directional_accuracy_pct", 50.0)
     total_trades = active_metrics.get("total_trades", 0)
 
     display_nav = fund_scale.split(" [")[0]
@@ -549,7 +550,7 @@ def main():
             </div>
             <div class="nb-badge-row">
                 <div class="nb-pill-lime">{total_ret:+.2f}% TEST RET</div>
-                <div class="nb-pill-cyan">ALPHA VS B&H: {alpha:+.2f}%</div>
+                <div class="nb-pill-cyan">ACCURACY: {dir_acc:.1f}%</div>
                 <div class="nb-pill-black">SHARPE: {sharpe:.2f}</div>
             </div>
         </div>
@@ -609,12 +610,12 @@ def main():
     with k4:
         st.markdown(f"""
         <div class="nb-kpi">
-            <div class="nb-kpi-title">// EXECUTION & WIN RATE</div>
+            <div class="nb-kpi-title">// SIGNAL ACCURACY & WIN RATE</div>
             <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
-                <span class="nb-kpi-val">{win_rate:.1f}%</span>
-                <span class="nb-badge-small-green">{total_trades} Trades</span>
+                <span class="nb-kpi-val">{dir_acc:.1f}%</span>
+                <span class="nb-badge-small-green">Win: {win_rate:.0f}%</span>
             </div>
-            <div style="font-size:11px; color:#64748b; font-family:JetBrains Mono,monospace;">Profit Factor: {active_metrics.get('profit_factor', 0.0):.2f}</div>
+            <div style="font-size:11px; color:#64748b; font-family:JetBrains Mono,monospace;">{total_trades} Trades • PF: {active_metrics.get('profit_factor', 0.0):.2f}</div>
         </div>
         """, unsafe_allow_html=True)
 

@@ -33,6 +33,16 @@ class BacktestEngine:
         equity_series = history_df["equity"] if not history_df.empty else pd.Series([self.risk_config.initial_cash])
         metrics = PerformanceEvaluator.calculate_metrics(equity_series, trades=trades)
 
+        # Compute Directional Signal Accuracy (%)
+        if not history_df.empty and len(history_df) > 1:
+            closes = history_df["close"].values
+            next_up = np.diff(closes) > 0
+            in_long = (history_df["shares"].values[:-1] > 0) | (history_df["executed_action"].values[:-1] == 1)
+            correct = (in_long & next_up) | ((~in_long) & (~next_up))
+            metrics["directional_accuracy_pct"] = float(np.mean(correct) * 100.0)
+        else:
+            metrics["directional_accuracy_pct"] = 0.0
+
         return {
             "name": name,
             "metrics": metrics,
@@ -204,6 +214,7 @@ class BacktestEngine:
         return [
             f"{metrics.get('total_return_pct', 0.0):.2f}%",
             f"{metrics.get('cagr_pct', 0.0):.2f}%",
+            f"{metrics.get('directional_accuracy_pct', 50.0):.1f}%",
             f"{metrics.get('sharpe_ratio', 0.0):.2f}",
             f"{metrics.get('sortino_ratio', 0.0):.2f}",
             f"{metrics.get('calmar_ratio', 0.0):.2f}",
@@ -229,6 +240,7 @@ class BacktestEngine:
             "Metric": [
                 "Total Return (%)",
                 "CAGR (%)",
+                "Directional Accuracy (%)",
                 "Sharpe Ratio",
                 "Sortino Ratio",
                 "Calmar Ratio",
@@ -262,6 +274,7 @@ class BacktestEngine:
             "Metric": [
                 "Total Return (%)",
                 "CAGR (%)",
+                "Directional Accuracy (%)",
                 "Sharpe Ratio",
                 "Sortino Ratio",
                 "Calmar Ratio",

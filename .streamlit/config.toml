@@ -5,8 +5,8 @@ enableXsrfProtection = true
 
 [theme]
 base = "light"
-primaryColor = "#2563eb"
-backgroundColor = "#f8fafc"
+primaryColor = "#ea580c"
+backgroundColor = "#faf8f5"
 secondaryBackgroundColor = "#ffffff"
-textColor = "#0f172a"
+textColor = "#18181b"
 font = "sans serif"
