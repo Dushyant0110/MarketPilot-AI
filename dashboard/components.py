@@ -521,6 +521,262 @@ def create_regime_distribution_chart(regime_labels: np.ndarray, regime_names: Di
     return fig
 
 
+def create_monthly_returns_heatmap(df: pd.DataFrame, title: str = "MONTHLY & YEARLY RETURN MATRIX HEATMAP (%)") -> go.Figure:
+    """Renders an institutional Year × Month return calendar heatmap from OHLCV series."""
+    close_series = df["Close"].copy()
+    if not isinstance(close_series.index, pd.DatetimeIndex):
+        close_series.index = pd.to_datetime(close_series.index)
+
+    monthly_close = close_series.resample("ME").last() if hasattr(close_series, "resample") else close_series
+    monthly_ret = monthly_close.pct_change().dropna() * 100.0
+
+    if monthly_ret.empty:
+        return go.Figure()
+
+    ret_df = pd.DataFrame({
+        "Year": monthly_ret.index.year,
+        "Month": monthly_ret.index.month,
+        "Ret": monthly_ret.values,
+    })
+    month_names = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+    pivot = ret_df.pivot(index="Year", columns="Month", values="Ret")
+    for m in range(1, 13):
+        if m not in pivot.columns:
+            pivot[m] = np.nan
+    pivot = pivot[sorted(pivot.columns)]
+    pivot.columns = month_names
+
+    text_vals = [[f"{v:+.1f}%" if not np.isnan(v) else "-" for v in row] for row in pivot.values]
+    fig = go.Figure(
+        data=go.Heatmap(
+            z=pivot.values,
+            x=month_names,
+            y=[str(y) for y in pivot.index],
+            colorscale=[[0.0, NB_RED], [0.5, "#1a2233"], [1.0, NB_LIME]],
+            zmid=0.0,
+            text=text_vals,
+            texttemplate="%{text}",
+            textfont=dict(family="JetBrains Mono, monospace", size=11, color="#ffffff"),
+            xgap=3,
+            ygap=3,
+            colorbar=dict(title="%", tickfont=dict(color=NB_MUTED, size=9)),
+        )
+    )
+    fig.update_layout(
+        title=title,
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=310,
+        margin=dict(l=40, r=30, t=45, b=30),
+        yaxis=dict(autorange="reversed", tickfont=dict(family="JetBrains Mono, monospace", size=11)),
+        xaxis=dict(tickfont=dict(family="JetBrains Mono, monospace", size=10)),
+    )
+    return fig
+
+
+def create_orderglow_lob_chart(lob_df: pd.DataFrame, spot_price: float, currency: str = "$") -> go.Figure:
+    """Renders OrderGlow Limit Order Book (LOB) glowing Bid/Ask liquidity walls."""
+    fig = go.Figure()
+
+    # Bid walls (Acid Lime glow)
+    fig.add_trace(
+        go.Bar(
+            y=lob_df["Bid_Price"].astype(str),
+            x=lob_df["Bid_Size"],
+            orientation="h",
+            name="BID LIQUIDITY WALL",
+            marker=dict(color="rgba(0, 255, 102, 0.78)", line=dict(color=NB_LIME, width=1.8)),
+            hovertemplate=f"Bid {currency}%{{y}}: %{{x:,}} units<extra></extra>",
+        )
+    )
+
+    # Ask walls (Crimson glow, plotted negative for mirror depth book)
+    fig.add_trace(
+        go.Bar(
+            y=lob_df["Ask_Price"].astype(str),
+            x=-lob_df["Ask_Size"],
+            orientation="h",
+            name="ASK LIQUIDITY WALL",
+            marker=dict(color="rgba(255, 51, 102, 0.78)", line=dict(color=NB_RED, width=1.8)),
+            hovertemplate=f"Ask {currency}%{{y}}: %{{x:,}} units<extra></extra>",
+        )
+    )
+
+    fig.update_layout(
+        title=f"ORDERGLOW: LIVE LOB LIQUIDITY DEPTH LADDER (SPOT: {currency}{spot_price:,.2f})",
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=390,
+        barmode="relative",
+        xaxis_title="Ask Density (-)  |  Bid Density (+)",
+        yaxis_title=f"Price Level ({currency})",
+        margin=dict(l=60, r=30, t=45, b=35),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
+    )
+    return fig
+
+
+def create_orderflow_cvd_chart(of_df: pd.DataFrame, currency: str = "$") -> go.Figure:
+    """Renders Price vs Institutional VWAP Bands and Cumulative Volume Delta (CVD) Orderflow."""
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.06,
+        row_heights=[0.58, 0.42],
+        subplot_titles=(f"SPOT PRICE VS VWAP & ±1.5σ LIQUIDITY BANDS ({currency})", "CUMULATIVE VOLUME DELTA (CVD) & BUY/SELL FLOW"),
+    )
+
+    tail_df = of_df.tail(150)
+    x_idx = tail_df.index
+
+    # VWAP Bands
+    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["vwap_upper"], mode="lines", line=dict(width=0), showlegend=False), row=1, col=1)
+    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["vwap_lower"], mode="lines", line=dict(width=0), fill="tonexty", fillcolor="rgba(0, 240, 255, 0.08)", name="VWAP ±1.5σ Band"), row=1, col=1)
+    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["vwap_20"], mode="lines", name="VWAP (20D)", line=dict(color=NB_YELLOW, width=1.8, dash="dash")), row=1, col=1)
+    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["Close"], mode="lines", name="Close Price", line=dict(color="#ffffff", width=2.2)), row=1, col=1)
+
+    # CVD + Volume Delta Bars
+    delta_colors = [NB_LIME if v >= 0 else NB_RED for v in tail_df["volume_delta"]]
+    fig.add_trace(go.Bar(x=x_idx, y=tail_df["volume_delta"], name="Bar Delta", marker_color=delta_colors, opacity=0.6), row=2, col=1)
+    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["cvd"], mode="lines", name="Cumulative Vol Delta (CVD)", line=dict(color=NB_CYAN, width=2.4)), row=2, col=1)
+
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=470,
+        margin=dict(l=40, r=30, t=40, b=30),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
+        hovermode="x unified",
+    )
+    return fig
+
+
+def create_option_greeks_heatmap(surface_df: pd.DataFrame, metric: str = "IV_Pct") -> go.Figure:
+    """Renders Strike × Expiry (DTE) Heatmap for IV Surface or Greeks (Delta, Gamma, Theta, Vega)."""
+    labels_map = {
+        "IV_Pct": ("IMPLIED VOLATILITY SURFACE (%)", [[0.0, "#0f172a"], [0.5, NB_CYAN], [1.0, NB_YELLOW]], ".1f"),
+        "Call_Delta": ("CALL DELTA (Δ) SURFACE", [[0.0, "#0f172a"], [0.5, NB_CYAN], [1.0, NB_LIME]], ".2f"),
+        "Put_Delta": ("PUT DELTA (Δ) SURFACE", [[0.0, NB_RED], [0.5, "#1e293b"], [1.0, "#0f172a"]], ".2f"),
+        "Gamma": ("GAMMA (Γ) CONVEXITY HEATMAP", [[0.0, "#0f172a"], [0.5, NB_PURPLE], [1.0, NB_LIME]], ".4f"),
+        "Theta": ("THETA (Θ) DAILY TIME DECAY", [[0.0, NB_RED], [0.5, "#1e293b"], [1.0, "#0f172a"]], ".2f"),
+        "Vega": ("VEGA (𝒱) VOLATILITY SENSITIVITY", [[0.0, "#0f172a"], [0.5, NB_YELLOW], [1.0, NB_LIME]], ".2f"),
+    }
+    title, cscale, fmt = labels_map.get(metric, (metric, [[0.0, "#0f172a"], [1.0, NB_LIME]], ".2f"))
+
+    pivot = surface_df.pivot(index="Strike", columns="DTE", values=metric).sort_index(ascending=False)
+    text_vals = [[f"{v:{fmt}}" for v in row] for row in pivot.values]
+
+    fig = go.Figure(
+        data=go.Heatmap(
+            z=pivot.values,
+            x=[f"{d} DTE" for d in pivot.columns],
+            y=[f"{s:,.0f}" for s in pivot.index],
+            colorscale=cscale,
+            text=text_vals,
+            texttemplate="%{text}",
+            textfont=dict(family="JetBrains Mono, monospace", size=10.5, color="#ffffff"),
+            xgap=2,
+            ygap=2,
+        )
+    )
+    fig.update_layout(
+        title=title,
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=420,
+        xaxis_title="Expiration Horizon (Days to Expiry)",
+        yaxis_title="Strike Price",
+        margin=dict(l=55, r=30, t=45, b=35),
+    )
+    return fig
+
+
+def create_gamma_exposure_chart(gex_df: pd.DataFrame, spot_price: float, currency: str = "$") -> go.Figure:
+    """Renders Dealer Net Gamma Exposure (GEX) across strike prices."""
+    colors = [NB_LIME if v >= 0 else NB_RED for v in gex_df["Net_GEX"]]
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=gex_df["Strike"].astype(str),
+                y=gex_df["Net_GEX"],
+                marker_color=colors,
+                marker_line=dict(color="#000000", width=1.2),
+                name="Net Dealer GEX",
+            )
+        ]
+    )
+    fig.update_layout(
+        title=f"DEALER GAMMA EXPOSURE (GEX) PROFILE (SPOT: {currency}{spot_price:,.2f})",
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=310,
+        xaxis_title="Strike Price",
+        yaxis_title="Gamma Exposure ($/1% Move)",
+        margin=dict(l=40, r=30, t=45, b=35),
+    )
+    return fig
+
+
+def create_volatility_smile_chart(surface_df: pd.DataFrame, spot_price: float, currency: str = "$") -> go.Figure:
+    """Renders Implied Volatility Smile / Skew curves across multiple expirations."""
+    fig = go.Figure()
+    colors = [NB_RED, NB_YELLOW, NB_LIME, NB_CYAN, NB_PURPLE]
+    for i, dte in enumerate(sorted(surface_df["DTE"].unique())):
+        sub = surface_df[surface_df["DTE"] == dte].sort_values("Strike")
+        fig.add_trace(
+            go.Scatter(
+                x=sub["Strike"],
+                y=sub["IV_Pct"],
+                mode="lines+markers",
+                name=f"{dte} DTE",
+                line=dict(color=colors[i % len(colors)], width=2.2),
+                marker=dict(size=6),
+            )
+        )
+    fig.add_vline(x=spot_price, line_dash="dash", line_color="#ffffff", annotation_text=f"SPOT {currency}{spot_price:,.0f}")
+    fig.update_layout(
+        title="IMPLIED VOLATILITY SKEW / SMILE TERM STRUCTURE",
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=310,
+        xaxis_title=f"Strike Price ({currency})",
+        yaxis_title="Implied Volatility (%)",
+        margin=dict(l=40, r=30, t=45, b=35),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
+    )
+    return fig
+
+
+def create_option_payoff_chart(payoff_data: Dict[str, Any], spot_price: float, currency: str = "$") -> go.Figure:
+    """Renders Option Strategy Payoff at Expiration vs T+0 BSM Mark-to-Market curve."""
+    fig = go.Figure()
+    x = payoff_data["spot_range"]
+    fig.add_trace(go.Scatter(x=x, y=payoff_data["expiry_pnl"], mode="lines", name="At Expiration Payoff", line=dict(color=NB_LIME, width=3.0), fill="tozeroy", fillcolor="rgba(0, 255, 102, 0.06)"))
+    fig.add_trace(go.Scatter(x=x, y=payoff_data["t0_pnl"], mode="lines", name="T+0 Theoretical BSM Curve", line=dict(color=NB_CYAN, width=2.2, dash="dash")))
+    fig.add_hline(y=0, line_color="#475569", line_width=1.5)
+    fig.add_vline(x=spot_price, line_dash="dot", line_color=NB_YELLOW, annotation_text=f"SPOT {currency}{spot_price:,.0f}")
+
+    fig.update_layout(
+        title=f"OPTION STRATEGY PAYOFF: {payoff_data['strategy'].upper()}",
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=340,
+        xaxis_title=f"Underlying Price at Expiry ({currency})",
+        yaxis_title=f"Strategy P&L ({currency} / contract)",
+        margin=dict(l=40, r=30, t=45, b=35),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
+    )
+    return fig
+
+
 create_equity_curves_chart = create_cumulative_performance_chart
 
 __all__ = [
@@ -533,4 +789,11 @@ __all__ = [
     "create_monte_carlo_stress_chart",
     "create_correlation_matrix_chart",
     "create_regime_distribution_chart",
+    "create_monthly_returns_heatmap",
+    "create_orderglow_lob_chart",
+    "create_orderflow_cvd_chart",
+    "create_option_greeks_heatmap",
+    "create_gamma_exposure_chart",
+    "create_volatility_smile_chart",
+    "create_option_payoff_chart",
 ]

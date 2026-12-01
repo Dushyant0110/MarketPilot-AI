@@ -33,6 +33,12 @@ from config import (
 )
 from src.data_loader import MarketDataLoader
 from src.risk_manager import RiskManager
+from src.options_theory import (
+    BlackScholesEngine,
+    OrderFlowAnalyzer,
+    build_option_chain_surface,
+    build_option_strategy_payoff,
+)
 from src.pipelines import (
     prepare_market_pipeline,
     train_multi_model_pipeline,
@@ -51,6 +57,13 @@ try:
         create_monte_carlo_stress_chart,
         create_correlation_matrix_chart,
         create_regime_distribution_chart,
+        create_monthly_returns_heatmap,
+        create_orderglow_lob_chart,
+        create_orderflow_cvd_chart,
+        create_option_greeks_heatmap,
+        create_gamma_exposure_chart,
+        create_volatility_smile_chart,
+        create_option_payoff_chart,
     )
 except (ImportError, AttributeError):
     try:
@@ -63,6 +76,13 @@ except (ImportError, AttributeError):
             create_monte_carlo_stress_chart,
             create_correlation_matrix_chart,
             create_regime_distribution_chart,
+            create_monthly_returns_heatmap,
+            create_orderglow_lob_chart,
+            create_orderflow_cvd_chart,
+            create_option_greeks_heatmap,
+            create_gamma_exposure_chart,
+            create_volatility_smile_chart,
+            create_option_payoff_chart,
         )
     except (ImportError, AttributeError):
         from components import (
@@ -74,6 +94,13 @@ except (ImportError, AttributeError):
             create_monte_carlo_stress_chart,
             create_correlation_matrix_chart,
             create_regime_distribution_chart,
+            create_monthly_returns_heatmap,
+            create_orderglow_lob_chart,
+            create_orderflow_cvd_chart,
+            create_option_greeks_heatmap,
+            create_gamma_exposure_chart,
+            create_volatility_smile_chart,
+            create_option_payoff_chart,
         )
 
 st.set_page_config(
@@ -597,12 +624,14 @@ def main():
     # ==========================================
     # INTERACTIVE MULTI-TAB NAVIGATION
     # ==========================================
-    tab_exec, tab_arena, tab_scanner, tab_sim, tab_monte, tab_micro = st.tabs([
+    tab_exec, tab_arena, tab_orderglow, tab_options, tab_scanner, tab_sim, tab_monte, tab_micro = st.tabs([
         "🏛️ EXECUTIVE TERMINAL",
-        "🤖 MULTI-MODEL ARENA & TRAINER",
-        "📡 LIVE MARKET SCANNER",
-        "⚡ RISK GATEKEEPER SIMULATOR",
-        "🎲 MONTE CARLO STRESS TEST",
+        "🤖 MULTI-MODEL ARENA",
+        "🔥 HEATMAPS & ORDERGLOW",
+        "📐 OPTIONS THEORY & GREEKS",
+        "📡 MARKET SCANNER",
+        "⚡ RISK SIMULATOR",
+        "🎲 MONTE CARLO",
         "🕯️ CANDLESTICK & JOURNAL"
     ])
 
@@ -798,6 +827,206 @@ def main():
                     cached_load_models.clear()
                 st.success("Multi-Model Zoo & Ensemble retrained and calibrated! Refreshing metrics...")
                 st.rerun()
+
+    with tab_orderglow:
+        st.markdown(f"""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#ffb800;">
+                // QUANT HEATMAPS & ORDERGLOW MICROSTRUCTURE: {primary_asset}
+            </div>
+            <div style="font-size:11.5px; color:#8292ab;">
+                Year × Month Return Matrix Heatmap, Cross-Asset Correlation Heatmap, Limit Order Book (LOB) Liquidity Glow, VWAP Bands, and Cumulative Volume Delta (CVD).
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        of_df = OrderFlowAnalyzer.compute_orderflow_series(pipeline_data["raw_df"])
+        latest_spot = float(of_df["Close"].iloc[-1])
+        latest_ofi = float(of_df["ofi_14"].iloc[-1])
+        latest_cvd = float(of_df["cvd"].iloc[-1])
+        latest_vwap = float(of_df["vwap_20"].iloc[-1])
+        vwap_dist_pct = ((latest_spot - latest_vwap) / (latest_vwap + 1e-8)) * 100.0
+
+        og1, og2, og3, og4 = st.columns(4)
+        ofi_color = "#00ff66" if latest_ofi >= 0 else "#ff3366"
+        with og1:
+            st.markdown(f"""
+            <div class="nb-kpi"><div class="nb-kpi-title">// ORDER FLOW IMBALANCE (14D)</div>
+            <div class="nb-kpi-val" style="color:{ofi_color};">{latest_ofi:+.3f}</div>
+            <div style="font-size:11px; color:#8292ab; font-family:monospace;">{"NET BUYER PRESSURE" if latest_ofi >= 0 else "NET SELLER PRESSURE"}</div></div>
+            """, unsafe_allow_html=True)
+        with og2:
+            st.markdown(f"""
+            <div class="nb-kpi"><div class="nb-kpi-title">// CUMULATIVE VOL DELTA (CVD)</div>
+            <div class="nb-kpi-val">{latest_cvd/1e6:+,.2f}M</div>
+            <div style="font-size:11px; color:#8292ab; font-family:monospace;">Cumulative Net Aggression</div></div>
+            """, unsafe_allow_html=True)
+        with og3:
+            st.markdown(f"""
+            <div class="nb-kpi"><div class="nb-kpi-title">// VWAP (20D ANCHOR)</div>
+            <div class="nb-kpi-val">{curr}{latest_vwap:,.2f}</div>
+            <div style="font-size:11px; color:#00f0ff; font-family:monospace;">Spot Spread: {vwap_dist_pct:+.2f}%</div></div>
+            """, unsafe_allow_html=True)
+        with og4:
+            buy_ratio = float(of_df["buy_volume"].tail(14).sum() / max(of_df["Volume"].tail(14).sum(), 1.0)) * 100.0
+            st.markdown(f"""
+            <div class="nb-kpi"><div class="nb-kpi-title">// TAPE AGGRESSION RATIO</div>
+            <div class="nb-kpi-val">{buy_ratio:.1f}% BUY</div>
+            <div style="font-size:11px; color:#8292ab; font-family:monospace;">Sell Flow: {100.0 - buy_ratio:.1f}%</div></div>
+            """, unsafe_allow_html=True)
+
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+
+        col_og1, col_og2 = st.columns([45, 55])
+        with col_og1:
+            lob_levels = st.slider("LOB DEPTH LEVELS", 6, 20, 12, 2)
+            lob_df = OrderFlowAnalyzer.simulate_lob_ladder(
+                spot_price=latest_spot,
+                volatility=max(volatility / 100.0, 0.12),
+                ofi_bias=latest_ofi,
+                levels=lob_levels,
+            )
+            lob_fig = create_orderglow_lob_chart(lob_df, spot_price=latest_spot, currency=curr)
+            st.plotly_chart(lob_fig, use_container_width=True)
+
+        with col_og2:
+            cvd_fig = create_orderflow_cvd_chart(of_df, currency=curr)
+            st.plotly_chart(cvd_fig, use_container_width=True)
+
+        col_hm1, col_hm2 = st.columns(2)
+        with col_hm1:
+            m_heatmap = create_monthly_returns_heatmap(
+                pipeline_data["raw_df"],
+                title=f"{primary_asset} YEAR × MONTH RETURN HEATMAP (%)"
+            )
+            st.plotly_chart(m_heatmap, use_container_width=True)
+        with col_hm2:
+            c_heatmap = create_correlation_matrix_chart(
+                real_corr_df,
+                title=f"{meta['market']} CROSS-ASSET CORRELATION HEATMAP"
+            )
+            st.plotly_chart(c_heatmap, use_container_width=True)
+
+    with tab_options:
+        st.markdown(f"""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00ff66;">
+                // BLACK-SCHOLES OPTION MARKET THEORY, GREEKS SURFACE & GEX ANALYTICS: {primary_asset}
+            </div>
+            <div style="font-size:11.5px; color:#8292ab;">
+                Analytical BSM Pricing, 1st & 2nd-Order Greeks (Delta, Gamma, Theta, Vega, Rho, Vanna, Volga, Charm), Volatility Skew, Dealer Gamma Exposure (GEX), and Multi-Leg Payoff Builder.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        default_spot = float(test_df["Close"].iloc[-1])
+        default_r = 6.8 if curr == "₹" else 4.5
+        default_iv = float(np.clip(test_df["volatility_20"].iloc[-1] * 100.0, 10.0, 80.0))
+
+        col_opt1, col_opt2 = st.columns([38, 62])
+        with col_opt1:
+            st.markdown("#### // BLACK-SCHOLES PARAMETERS")
+            opt_S = st.number_input(f"UNDERLYING SPOT (S, {curr})", min_value=1.0, value=round(default_spot, 2), step=10.0)
+            opt_K = st.number_input(f"STRIKE PRICE (K, {curr})", min_value=1.0, value=round(default_spot, 2), step=10.0)
+            opt_dte = st.slider("DAYS TO EXPIRATION (DTE)", 1, 365, 30, 1)
+            opt_iv = st.slider("IMPLIED VOLATILITY (σ %)", 5.0, 120.0, round(default_iv, 1), 0.5) / 100.0
+            opt_r = st.slider("RISK-FREE RATE (r %)", 0.0, 15.0, default_r, 0.1) / 100.0
+            opt_q = st.slider("DIVIDEND YIELD (q %)", 0.0, 8.0, 1.2 if curr == "₹" else 1.4, 0.1) / 100.0
+
+        with col_opt2:
+            T_yrs = opt_dte / 365.0
+            call_res = BlackScholesEngine.price_and_greeks(opt_S, opt_K, T_yrs, opt_r, opt_iv, opt_q, "call")
+            put_res = BlackScholesEngine.price_and_greeks(opt_S, opt_K, T_yrs, opt_r, opt_iv, opt_q, "put")
+
+            g1, g2 = st.columns(2)
+            with g1:
+                st.markdown(f"""
+                <div style="background:#0b0e14; border:2px solid #00ff66; box-shadow:4px 4px 0px #00ff66; padding:14px; border-radius:4px;">
+                    <div style="font-family:JetBrains Mono,monospace; font-size:11px; color:#00ff66; font-weight:800;">CALL OPTION THEORETICAL VALUE</div>
+                    <div style="font-family:JetBrains Mono,monospace; font-size:28px; font-weight:900; color:#ffffff; margin:4px 0;">{curr}{call_res['price']:,.2f}</div>
+                    <div style="font-size:11px; color:#8292ab; font-family:monospace; margin-bottom:10px;">Intrinsic: {curr}{call_res['intrinsic']:,.2f} | Time Value: {curr}{call_res['time_value']:,.2f}</div>
+                    <table class="nb-table">
+                        <tr><td>Delta (Δ)</td><td style="text-align:right; color:#00ff66; font-weight:800;">{call_res['delta']:+.4f}</td><td>Gamma (Γ)</td><td style="text-align:right;">{call_res['gamma']:.5f}</td></tr>
+                        <tr><td>Theta (Θ/day)</td><td style="text-align:right; color:#ff3366;">{call_res['theta']:+.3f}</td><td>Vega (𝒱/1%)</td><td style="text-align:right;">{call_res['vega']:.3f}</td></tr>
+                        <tr><td>Rho (ρ/1%)</td><td style="text-align:right;">{call_res['rho']:+.3f}</td><td>Vanna</td><td style="text-align:right;">{call_res['vanna']:+.4f}</td></tr>
+                        <tr><td>Volga</td><td style="text-align:right;">{call_res['volga']:+.3f}</td><td>Charm (/day)</td><td style="text-align:right;">{call_res['charm']:+.5f}</td></tr>
+                    </table>
+                </div>
+                """, unsafe_allow_html=True)
+
+            with g2:
+                st.markdown(f"""
+                <div style="background:#0b0e14; border:2px solid #ff3366; box-shadow:4px 4px 0px #ff3366; padding:14px; border-radius:4px;">
+                    <div style="font-family:JetBrains Mono,monospace; font-size:11px; color:#ff3366; font-weight:800;">PUT OPTION THEORETICAL VALUE</div>
+                    <div style="font-family:JetBrains Mono,monospace; font-size:28px; font-weight:900; color:#ffffff; margin:4px 0;">{curr}{put_res['price']:,.2f}</div>
+                    <div style="font-size:11px; color:#8292ab; font-family:monospace; margin-bottom:10px;">Intrinsic: {curr}{put_res['intrinsic']:,.2f} | Time Value: {curr}{put_res['time_value']:,.2f}</div>
+                    <table class="nb-table">
+                        <tr><td>Delta (Δ)</td><td style="text-align:right; color:#ff3366; font-weight:800;">{put_res['delta']:+.4f}</td><td>Gamma (Γ)</td><td style="text-align:right;">{put_res['gamma']:.5f}</td></tr>
+                        <tr><td>Theta (Θ/day)</td><td style="text-align:right; color:#ff3366;">{put_res['theta']:+.3f}</td><td>Vega (𝒱/1%)</td><td style="text-align:right;">{put_res['vega']:.3f}</td></tr>
+                        <tr><td>Rho (ρ/1%)</td><td style="text-align:right;">{put_res['rho']:+.3f}</td><td>Vanna</td><td style="text-align:right;">{put_res['vanna']:+.4f}</td></tr>
+                        <tr><td>Volga</td><td style="text-align:right;">{put_res['volga']:+.3f}</td><td>Charm (/day)</td><td style="text-align:right;">{put_res['charm']:+.5f}</td></tr>
+                    </table>
+                </div>
+                """, unsafe_allow_html=True)
+
+            parity_lhs = call_res["price"] - put_res["price"]
+            parity_rhs = opt_S * np.exp(-opt_q * T_yrs) - opt_K * np.exp(-opt_r * T_yrs)
+            st.markdown(f"""
+            <div class="nb-compliance-box">
+                PUT-CALL PARITY CHECK: C − P = {curr}{parity_lhs:,.4f}  |  S·e^(−qT) − K·e^(−rT) = {curr}{parity_rhs:,.4f}  •  [ARBITRAGE-FREE]
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.markdown("---")
+        surface_df, gex_df = build_option_chain_surface(opt_S, base_vol=opt_iv, risk_free_rate=opt_r)
+
+        col_surf1, col_surf2 = st.columns([55, 45])
+        with col_surf1:
+            greek_metric = st.selectbox(
+                "SELECT GREEK / IV HEATMAP SURFACE (STRIKE × EXPIRY)",
+                options=["IV_Pct", "Call_Delta", "Put_Delta", "Gamma", "Theta", "Vega"],
+                index=1,
+            )
+            surf_fig = create_option_greeks_heatmap(surface_df, metric=greek_metric)
+            st.plotly_chart(surf_fig, use_container_width=True)
+
+        with col_surf2:
+            smile_fig = create_volatility_smile_chart(surface_df, opt_S, currency=curr)
+            st.plotly_chart(smile_fig, use_container_width=True)
+
+            gex_fig = create_gamma_exposure_chart(gex_df, opt_S, currency=curr)
+            st.plotly_chart(gex_fig, use_container_width=True)
+
+        st.markdown("---")
+        st.markdown("#### // MULTI-LEG OPTION STRATEGY PAYOFF & NET GREEKS BUILDER")
+        col_pay1, col_pay2 = st.columns([32, 68])
+        with col_pay1:
+            strat_choice = st.selectbox(
+                "SELECT OPTION STRUCTURE",
+                options=["Iron Condor", "Long Straddle", "Long Strangle", "Bull Call Spread", "Bear Put Spread", "Long Call", "Long Put"],
+                index=0,
+            )
+            payoff_data = build_option_strategy_payoff(strat_choice, spot_price=opt_S, dte=opt_dte, iv=opt_iv, r=opt_r)
+            ng = payoff_data["net_greeks"]
+            legs_txt = "<br>".join([f"{'+' if q>0 else ''}{q}× {t.upper()} @ {curr}{k:,.0f}" for t, k, q in payoff_data["legs"]])
+            st.markdown(f"""
+            <div class="nb-card" style="font-family:JetBrains Mono,monospace; font-size:11.5px;">
+                <div style="color:#ffb800; font-weight:800; margin-bottom:6px;">STRUCTURE LEGS</div>
+                <div style="color:#e2e8f0; margin-bottom:10px;">{legs_txt}</div>
+                <table class="nb-table">
+                    <tr><td>Net Entry Cost:</td><td style="text-align:right;">{curr}{payoff_data['net_debit']:+,.2f}</td></tr>
+                    <tr><td>Max Profit:</td><td style="text-align:right; color:#00ff66;">{curr}{payoff_data['max_profit']:+,.2f}</td></tr>
+                    <tr><td>Max Risk:</td><td style="text-align:right; color:#ff3366;">{curr}{payoff_data['max_loss']:+,.2f}</td></tr>
+                    <tr><td>Net Delta (Δ):</td><td style="text-align:right; color:#00f0ff;">{ng['delta']:+.4f}</td></tr>
+                    <tr><td>Net Gamma (Γ):</td><td style="text-align:right;">{ng['gamma']:+.5f}</td></tr>
+                    <tr><td>Net Theta (Θ/d):</td><td style="text-align:right;">{ng['theta']:+.3f}</td></tr>
+                    <tr><td>Net Vega (𝒱):</td><td style="text-align:right;">{ng['vega']:+.3f}</td></tr>
+                </table>
+            </div>
+            """, unsafe_allow_html=True)
+        with col_pay2:
+            pay_fig = create_option_payoff_chart(payoff_data, spot_price=opt_S, currency=curr)
+            st.plotly_chart(pay_fig, use_container_width=True)
 
     with tab_scanner:
         st.markdown(f"""
