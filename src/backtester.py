@@ -18,29 +18,31 @@ class BacktestEngine:
     def __init__(self, risk_config: Optional[RiskConfig] = None):
         self.risk_config = risk_config or RISK_CONFIG
 
-    def run_ppo(self, env: TradingEnvironment, model: PPO) -> Dict[str, Any]:
-        """Runs trained PPO agent through test environment with risk manager active."""
+    def run_agent(self, env: TradingEnvironment, model: Any, name: str = "PPO Agent (DRL + Risk Manager)") -> Dict[str, Any]:
+        """Runs any RL, Supervised ML, or Ensemble agent through test environment with risk manager active."""
         obs, _ = env.reset()
         done = False
-        
+
         while not done:
             action, _states = model.predict(obs, deterministic=True)
             obs, reward, terminated, truncated, info = env.step(int(action))
             done = terminated or truncated
 
         history_df = pd.DataFrame(env.history)
-        
-        # Calculate closed trade PnL records from execution history
         trades = self._extract_trades_from_history(history_df)
         equity_series = history_df["equity"] if not history_df.empty else pd.Series([self.risk_config.initial_cash])
         metrics = PerformanceEvaluator.calculate_metrics(equity_series, trades=trades)
 
         return {
-            "name": "PPO Agent (DRL + Risk Manager)",
+            "name": name,
             "metrics": metrics,
             "history": history_df,
             "trades": trades,
         }
+
+    def run_ppo(self, env: TradingEnvironment, model: Any) -> Dict[str, Any]:
+        """Backward-compatible wrapper for running PPO agent."""
+        return self.run_agent(env, model, name="PPO Agent (DRL + Risk Manager)")
 
     def run_buy_and_hold(self, df: pd.DataFrame) -> Dict[str, Any]:
         """Runs Buy-and-Hold benchmark using Day 1 full allocation with transaction friction."""
@@ -197,14 +199,29 @@ class BacktestEngine:
 
         return trades
 
+    @staticmethod
+    def _format_metric_column(metrics: Dict[str, Any]) -> List[str]:
+        return [
+            f"{metrics.get('total_return_pct', 0.0):.2f}%",
+            f"{metrics.get('cagr_pct', 0.0):.2f}%",
+            f"{metrics.get('sharpe_ratio', 0.0):.2f}",
+            f"{metrics.get('sortino_ratio', 0.0):.2f}",
+            f"{metrics.get('calmar_ratio', 0.0):.2f}",
+            f"{metrics.get('max_drawdown_pct', 0.0):.2f}%",
+            f"{metrics.get('annual_volatility_pct', 0.0):.2f}%",
+            f"{metrics.get('total_trades', 0)}",
+            f"{metrics.get('win_rate', 0.0)*100:.1f}%",
+            f"{metrics.get('profit_factor', 0.0):.2f}",
+        ]
+
     def compare_strategies(
         self,
         env: TradingEnvironment,
-        model: PPO,
+        model: Any,
         raw_df: pd.DataFrame,
     ) -> Dict[str, Any]:
-        """Runs full suite comparative backtest across all three strategies."""
-        ppo_res = self.run_ppo(env, model)
+        """Runs full suite comparative backtest across PPO, Buy & Hold, and SMA Crossover."""
+        ppo_res = self.run_agent(env, model, name="PPO Agent")
         bnh_res = self.run_buy_and_hold(raw_df)
         sma_res = self.run_moving_average_crossover(raw_df)
 
@@ -221,42 +238,9 @@ class BacktestEngine:
                 "Win Rate (%)",
                 "Profit Factor",
             ],
-            "PPO Agent": [
-                f"{ppo_res['metrics'].get('total_return_pct', 0.0):.2f}%",
-                f"{ppo_res['metrics'].get('cagr_pct', 0.0):.2f}%",
-                f"{ppo_res['metrics'].get('sharpe_ratio', 0.0):.2f}",
-                f"{ppo_res['metrics'].get('sortino_ratio', 0.0):.2f}",
-                f"{ppo_res['metrics'].get('calmar_ratio', 0.0):.2f}",
-                f"{ppo_res['metrics'].get('max_drawdown_pct', 0.0):.2f}%",
-                f"{ppo_res['metrics'].get('annual_volatility_pct', 0.0):.2f}%",
-                f"{ppo_res['metrics'].get('total_trades', 0)}",
-                f"{ppo_res['metrics'].get('win_rate', 0.0)*100:.1f}%",
-                f"{ppo_res['metrics'].get('profit_factor', 0.0):.2f}",
-            ],
-            "Buy & Hold": [
-                f"{bnh_res['metrics'].get('total_return_pct', 0.0):.2f}%",
-                f"{bnh_res['metrics'].get('cagr_pct', 0.0):.2f}%",
-                f"{bnh_res['metrics'].get('sharpe_ratio', 0.0):.2f}",
-                f"{bnh_res['metrics'].get('sortino_ratio', 0.0):.2f}",
-                f"{bnh_res['metrics'].get('calmar_ratio', 0.0):.2f}",
-                f"{bnh_res['metrics'].get('max_drawdown_pct', 0.0):.2f}%",
-                f"{bnh_res['metrics'].get('annual_volatility_pct', 0.0):.2f}%",
-                f"{bnh_res['metrics'].get('total_trades', 0)}",
-                f"{bnh_res['metrics'].get('win_rate', 0.0)*100:.1f}%",
-                f"{bnh_res['metrics'].get('profit_factor', 0.0):.2f}",
-            ],
-            "SMA Crossover": [
-                f"{sma_res['metrics'].get('total_return_pct', 0.0):.2f}%",
-                f"{sma_res['metrics'].get('cagr_pct', 0.0):.2f}%",
-                f"{sma_res['metrics'].get('sharpe_ratio', 0.0):.2f}",
-                f"{sma_res['metrics'].get('sortino_ratio', 0.0):.2f}",
-                f"{sma_res['metrics'].get('calmar_ratio', 0.0):.2f}",
-                f"{sma_res['metrics'].get('max_drawdown_pct', 0.0):.2f}%",
-                f"{sma_res['metrics'].get('annual_volatility_pct', 0.0):.2f}%",
-                f"{sma_res['metrics'].get('total_trades', 0)}",
-                f"{sma_res['metrics'].get('win_rate', 0.0)*100:.1f}%",
-                f"{sma_res['metrics'].get('profit_factor', 0.0):.2f}",
-            ],
+            "PPO Agent": self._format_metric_column(ppo_res["metrics"]),
+            "Buy & Hold": self._format_metric_column(bnh_res["metrics"]),
+            "SMA Crossover": self._format_metric_column(sma_res["metrics"]),
         })
 
         return {
@@ -264,4 +248,44 @@ class BacktestEngine:
             "buy_and_hold": bnh_res,
             "sma_crossover": sma_res,
             "comparison_table": comparison_df,
+        }
+
+    def compare_all_models(
+        self,
+        env: TradingEnvironment,
+        models: Dict[str, Any],
+        raw_df: pd.DataFrame,
+    ) -> Dict[str, Any]:
+        """Benchmarks multiple RL/ML/Ensemble models alongside Buy & Hold and SMA Crossover."""
+        model_results: Dict[str, Dict[str, Any]] = {}
+        table_data: Dict[str, List[str]] = {
+            "Metric": [
+                "Total Return (%)",
+                "CAGR (%)",
+                "Sharpe Ratio",
+                "Sortino Ratio",
+                "Calmar Ratio",
+                "Max Drawdown (%)",
+                "Annualized Volatility (%)",
+                "Total Trades",
+                "Win Rate (%)",
+                "Profit Factor",
+            ]
+        }
+
+        for label, model in models.items():
+            res = self.run_agent(env, model, name=label)
+            model_results[label] = res
+            table_data[label] = self._format_metric_column(res["metrics"])
+
+        bnh_res = self.run_buy_and_hold(raw_df)
+        sma_res = self.run_moving_average_crossover(raw_df)
+        table_data["Buy & Hold"] = self._format_metric_column(bnh_res["metrics"])
+        table_data["SMA Crossover"] = self._format_metric_column(sma_res["metrics"])
+
+        return {
+            "models": model_results,
+            "buy_and_hold": bnh_res,
+            "sma_crossover": sma_res,
+            "comparison_table": pd.DataFrame(table_data),
         }

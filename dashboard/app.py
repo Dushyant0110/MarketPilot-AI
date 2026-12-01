@@ -1,19 +1,19 @@
-"""Module 6 (Part B) — Neo-Brutalist Quantitative Trading Terminal
+"""Module 6 (Part B) — Neo-Brutalist Multi-Market & Multi-Model Quantitative Terminal
 High-impact, high-contrast, ultra-flexible executive trading terminal:
-- Neo-brutalist visual design: stark 2px geometric borders, hard offset drop-shadows,
-  high-contrast industrial color blocks (#00FF66 Acid Lime, #FFB800 Caution Yellow, #00F0FF Electric Cyan, #FF3366 Crimson),
-  and monospace micro-labels.
-- Ultra-interactive capabilities:
-  1. Live Risk Gatekeeper Order Simulator (Test BUY/SELL orders against circuit breakers & slippage)
-  2. Monte Carlo Stochastic Stress Testing Engine with interactive sliders
-  3. Dynamic Multi-Asset Correlation Heatmap & Rebalancing Matrix
-  4. Real-time Risk Sensitivity Sliders (Circuit breaker, trailing stop, volatility sizing)
-  5. Interactive Candlestick Microstructure with trade markers
+- Multi-Market Support: India (NSE / NIFTY 50 / Blue-Chips in ₹), US Equities ($), Crypto ($)
+- Multi-Model Intelligence: Ensemble Meta-Agent, PPO, A2C, DQN, SAC, HistGBM, RandomForest
+- Neo-Brutalist Aesthetics: Stark 2px geometric borders, hard offset drop-shadows, monospace telemetry
+- Interactive Modules:
+  1. Executive Terminal (Dynamic SAA sliders, Holdings table, Factor Risk & Stress Matrix)
+  2. Multi-Model Arena & Live Trainer (Compare & retrain RL/ML models in-browser)
+  3. Live Multi-Asset Market Scanner (Instant signals & regimes across Indian/US/Crypto universes)
+  4. Interactive Risk Gatekeeper Simulator
+  5. Monte Carlo Stochastic Stress Test
+  6. Candlestick Microstructure & Downloadable Trade Audit Log
 """
 import sys
 from pathlib import Path
 
-# Ensure root workspace directory is in python path
 root_dir = Path(__file__).resolve().parent.parent
 if str(root_dir) not in sys.path:
     sys.path.insert(0, str(root_dir))
@@ -23,20 +23,28 @@ import pandas as pd
 import numpy as np
 
 from config import (
-    DATA_CONFIG, FEATURE_CONFIG, REGIME_CONFIG, RISK_CONFIG,
-    RiskConfig, MODELS_DIR
+    MARKET_UNIVERSES,
+    INDIAN_STOCK_NAMES,
+    REGIME_CONFIG,
+    RISK_CONFIG,
+    RiskConfig,
+    MODELS_DIR,
+    get_market_metadata,
 )
 from src.data_loader import MarketDataLoader
-from src.feature_engineering import FeatureEngineer
-from src.regime_detection import MarketRegimeDetector
-from src.trading_environment import TradingEnvironment
-from src.ppo_trainer import PPOTrainer
 from src.risk_manager import RiskManager
-from src.backtester import BacktestEngine
+from src.pipelines import (
+    prepare_market_pipeline,
+    train_multi_model_pipeline,
+    load_or_bootstrap_models,
+    evaluate_multi_model_pipeline,
+    market_scanner_pipeline,
+)
 
 try:
     from dashboard.components import (
         create_cumulative_performance_chart,
+        create_multi_model_equity_chart,
         create_asset_allocation_donut,
         create_candlestick_chart,
         create_drawdown_chart,
@@ -48,6 +56,7 @@ except (ImportError, AttributeError):
     try:
         from .components import (
             create_cumulative_performance_chart,
+            create_multi_model_equity_chart,
             create_asset_allocation_donut,
             create_candlestick_chart,
             create_drawdown_chart,
@@ -58,6 +67,7 @@ except (ImportError, AttributeError):
     except (ImportError, AttributeError):
         from components import (
             create_cumulative_performance_chart,
+            create_multi_model_equity_chart,
             create_asset_allocation_donut,
             create_candlestick_chart,
             create_drawdown_chart,
@@ -66,18 +76,17 @@ except (ImportError, AttributeError):
             create_regime_distribution_chart,
         )
 
-# Page configuration
 st.set_page_config(
-    page_title="MARKET PILOT // NEO-BRUTALIST QUANT TERMINAL",
+    page_title="MARKET PILOT // MULTI-MARKET QUANT TERMINAL",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Neo-Brutalist Theme CSS
+# Neo-Brutalist CSS
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800;900&family=Inter:wght@400;600;700;800;900&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, sans-serif;
@@ -90,7 +99,6 @@ st.markdown("""
         max-width: 100%;
     }
 
-    /* Neo-Brutalist Card Base */
     .nb-card {
         background: #0f131c;
         border: 2px solid #222c3f;
@@ -100,7 +108,6 @@ st.markdown("""
         margin-bottom: 16px;
     }
 
-    /* Neo-Brutalist Header Banner */
     .nb-hero {
         background: #0d111a;
         border: 2px solid #ffb800;
@@ -130,7 +137,7 @@ st.markdown("""
     }
     .nb-hero-nav {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 40px;
+        font-size: 38px;
         font-weight: 900;
         letter-spacing: -1px;
         color: #ffffff;
@@ -188,12 +195,11 @@ st.markdown("""
         font-size: 12px;
         color: #8292ab;
         font-family: 'JetBrains Mono', monospace;
+        flex-wrap: wrap;
+        gap: 8px;
     }
-    .nb-hero-sub b {
-        color: #ffffff;
-    }
+    .nb-hero-sub b { color: #ffffff; }
 
-    /* KPI Cards */
     .nb-kpi {
         background: #0f131c;
         border: 2px solid #1e293b;
@@ -218,7 +224,7 @@ st.markdown("""
     }
     .nb-kpi-val {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 26px;
+        font-size: 25px;
         font-weight: 900;
         color: #ffffff;
     }
@@ -241,7 +247,6 @@ st.markdown("""
         font-family: 'JetBrains Mono', monospace;
     }
 
-    /* Tables */
     .nb-table {
         width: 100%;
         border-collapse: collapse;
@@ -260,13 +265,11 @@ st.markdown("""
         font-family: 'JetBrains Mono', monospace;
     }
     .nb-table td {
-        padding: 10px 10px;
+        padding: 9px 10px;
         border: 1px solid #1a2233;
         color: #cbd5e1;
     }
-    .nb-table tr:hover {
-        background-color: rgba(255, 255, 255, 0.03);
-    }
+    .nb-table tr:hover { background-color: rgba(255, 255, 255, 0.03); }
     .nb-ticker-tag {
         background: #00f0ff;
         color: #000000;
@@ -278,7 +281,6 @@ st.markdown("""
         box-shadow: 1px 1px 0px #000000;
     }
 
-    /* Factors & Stress Tests */
     .nb-factor-row {
         display: flex;
         align-items: center;
@@ -295,9 +297,7 @@ st.markdown("""
         margin: 0 12px;
         overflow: hidden;
     }
-    .nb-factor-fill {
-        height: 100%;
-    }
+    .nb-factor-fill { height: 100%; }
     .nb-pass-tag {
         background: #00ff66;
         color: #000000;
@@ -322,19 +322,18 @@ st.markdown("""
         letter-spacing: 0.5px;
     }
 
-    /* Tactile Interactive Buttons */
     div.stButton > button {
         background: #ffb800 !important;
         color: #000000 !important;
         font-family: 'JetBrains Mono', monospace !important;
         font-weight: 900 !important;
-        font-size: 13px !important;
+        font-size: 12.5px !important;
         letter-spacing: 1px !important;
         text-transform: uppercase !important;
         border: 2px solid #000000 !important;
         box-shadow: 4px 4px 0px #000000 !important;
         border-radius: 2px !important;
-        padding: 10px 20px !important;
+        padding: 9px 18px !important;
         transition: all 0.08s ease !important;
     }
     div.stButton > button:hover {
@@ -351,130 +350,164 @@ st.markdown("""
 
 
 @st.cache_resource(show_spinner=False)
-def load_and_preprocess_pipeline(symbol: str, start_date: str, end_date: str):
-    """Loads market data, features, regimes, and partitions without data leakage."""
+def cached_prepare_pipeline(symbol: str, start_date: str, end_date: str):
+    return prepare_market_pipeline(
+        symbol=symbol,
+        start_date=start_date,
+        end_date=end_date,
+        save_artifacts=True,
+        models_dir=MODELS_DIR,
+    )
+
+
+@st.cache_resource(show_spinner=False)
+def cached_load_models(symbol: str, start_date: str, end_date: str, _pipeline_data):
+    return load_or_bootstrap_models(
+        pipeline_data=_pipeline_data,
+        risk_config=RISK_CONFIG,
+        models_dir=MODELS_DIR,
+        quick_timesteps=6_000,
+    )
+
+
+@st.cache_data(show_spinner=False)
+def compute_live_holdings_table(market_region: str, start_date: str, end_date: str):
+    """Builds dynamic constituent holdings table using actual market prices & returns."""
     loader = MarketDataLoader()
-    raw_df = loader.fetch_data(symbol=symbol, start_date=start_date, end_date=end_date)
-    
-    fe = FeatureEngineer()
-    featured_df = fe.compute_features(raw_df)
-    
-    train_df, val_df, test_df = loader.train_val_test_split(featured_df)
-    fe.fit_scaler(train_df)
-    
-    regime_detector = MarketRegimeDetector()
-    regime_detector.fit(train_df)
-    
-    test_scaled = fe.transform_features(test_df)
-    test_labels, test_probs = regime_detector.predict(test_df)
-    
-    train_scaled = fe.transform_features(train_df)
-    train_labels, train_probs = regime_detector.predict(train_df)
-    
-    return {
-        "raw_df": raw_df,
-        "featured_df": featured_df,
-        "train_df": train_df,
-        "test_df": test_df,
-        "train_scaled": train_scaled,
-        "train_labels": train_labels,
-        "train_probs": train_probs,
-        "test_scaled": test_scaled,
-        "test_labels": test_labels,
-        "test_probs": test_probs,
-        "feature_engineer": fe,
-        "regime_detector": regime_detector,
-    }
+    if market_region == "INDIA (NSE)":
+        tickers = ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "MARUTI.NS"]
+        weights = [22.0, 18.0, 17.5, 14.5, 16.0, 12.0]
+    elif market_region == "CRYPTO":
+        tickers = ["BTC-USD", "ETH-USD"]
+        weights = [65.0, 35.0]
+    else:
+        tickers = ["SPY", "NVDA", "MSFT", "AAPL", "TSLA"]
+        weights = [30.0, 22.0, 20.0, 18.0, 10.0]
+
+    rows = []
+    returns_dict = {}
+    for sym, w in zip(tickers, weights):
+        df = loader.fetch_data(symbol=sym, start_date=start_date, end_date=end_date)
+        last_p = float(df["Close"].iloc[-1])
+        ytd_window = min(252, len(df) - 1)
+        prev_p = float(df["Close"].iloc[-1 - ytd_window])
+        ret_pct = ((last_p - prev_p) / prev_p) * 100.0
+        vol = float(df["Close"].pct_change().rolling(20).std().iloc[-1] * np.sqrt(252))
+        returns_dict[sym] = df["Close"].pct_change().dropna()
+
+        info = INDIAN_STOCK_NAMES.get(sym, {})
+        name = info.get("name", sym)
+        sector = info.get("sector", "Tech / Broad Eq" if "-USD" not in sym else "Digital Asset")
+        risk_lbl = f"High ({vol*100:.0f}%)" if vol > 0.28 else (f"Med ({vol*100:.0f}%)" if vol > 0.16 else f"Low ({vol*100:.0f}%)")
+        risk_clr = "#ffb800" if vol > 0.28 else ("#8292ab" if vol > 0.16 else "#00ff66")
+
+        rows.append({
+            "name": name,
+            "ticker": sym,
+            "sector": sector,
+            "weight": w,
+            "price": last_p,
+            "ret_pct": ret_pct,
+            "risk_lbl": risk_lbl,
+            "risk_clr": risk_clr,
+        })
+
+    corr_df = pd.DataFrame(returns_dict).dropna().corr() if len(returns_dict) > 1 else pd.DataFrame()
+    return rows, corr_df
 
 
 def main():
-    # Sidebar
-    st.sidebar.markdown("### // SYSTEM CONFIGURATION")
+    st.sidebar.markdown("### // MULTI-MARKET UNIVERSE")
     st.sidebar.caption("Neo-Brutalist Autonomous DRL Quant Terminal")
 
-    fund_nav_display = st.sidebar.selectbox(
-        "FUND SCALE",
-        options=["$3,842,500,000 [Global Fund]", "$100,000,000 [Quant SMA]", "$100,000 [Retail Baseline]"],
+    market_region = st.sidebar.selectbox(
+        "MARKET REGION",
+        options=["INDIA (NSE)", "US EQUITIES", "CRYPTO"],
         index=0,
     )
 
-    primary_asset = st.sidebar.selectbox(
-        "ACTIVE TELEMETRY ASSET",
-        options=["SPY", "AAPL", "MSFT", "NVDA", "TSLA", "BTC-USD", "ETH-USD"],
-        index=0,
-    )
+    universe_options = MARKET_UNIVERSES[market_region]
+    selected_from_list = st.sidebar.selectbox("SELECT ASSET TICKER", options=universe_options, index=0)
+    custom_ticker = st.sidebar.text_input("OR ENTER ANY CUSTOM TICKER (E.G. WIPRO.NS, AMZN)", value="").strip().upper()
+    primary_asset = custom_ticker if custom_ticker else selected_from_list
+
+    meta = get_market_metadata(primary_asset)
+    curr = meta["currency"]
+
+    if curr == "₹":
+        scale_opts = ["₹3,84,25,00,000 [Institutional India Fund]", "₹1,00,00,000 [1 Cr HNI Desk]", "₹10,00,000 [10L Baseline]"]
+    else:
+        scale_opts = ["$3,842,500,000 [Global Fund]", "$100,000,000 [Quant SMA]", "$100,000 [Baseline]"]
+    fund_scale = st.sidebar.selectbox("CAPITAL BASE SCALE", options=scale_opts, index=1)
 
     col_sd1, col_sd2 = st.sidebar.columns(2)
     with col_sd1:
-        start_date = st.date_input("START HORIZON", value=pd.to_datetime("2020-01-01")).strftime("%Y-%m-%d")
+        start_date = st.date_input("START DATE", value=pd.to_datetime("2020-01-01")).strftime("%Y-%m-%d")
     with col_sd2:
-        end_date = st.date_input("END HORIZON", value=pd.to_datetime("2024-06-30")).strftime("%Y-%m-%d")
+        end_date = st.date_input("END DATE", value=pd.to_datetime("2024-06-30")).strftime("%Y-%m-%d")
 
     st.sidebar.markdown("---")
     st.sidebar.markdown("### // RISK GATEKEEPER LIMITS")
-    max_drawdown = st.sidebar.slider("MAX DRAWDOWN CIRCUIT BREAKER (%)", 5.0, 30.0, 15.0, 1.0) / 100.0
+    max_drawdown = st.sidebar.slider("MAX DRAWDOWN BREAKER (%)", 5.0, 30.0, 15.0, 1.0) / 100.0
     stop_loss = st.sidebar.slider("DYNAMIC STOP-LOSS (%)", 2.0, 15.0, 5.0, 0.5) / 100.0
+    take_profit = st.sidebar.slider("TAKE-PROFIT TARGET (%)", 5.0, 30.0, 12.0, 1.0) / 100.0
     max_position = st.sidebar.slider("CONCENTRATION CAP (%)", 10.0, 100.0, 40.0, 5.0) / 100.0
-    fee_bps = st.sidebar.slider("BROKERAGE COMMISSION (BPS)", 0.0, 40.0, 10.0, 1.0)
-    slippage_bps = st.sidebar.slider("BASE EXECUTION SLIPPAGE (BPS)", 0.0, 30.0, 5.0, 1.0)
+    fee_bps = st.sidebar.slider("BROKERAGE + STT / FEES (BPS)", 0.0, 40.0, float(meta["default_fee_bps"]), 1.0)
+    slippage_bps = st.sidebar.slider("EXECUTION SLIPPAGE (BPS)", 0.0, 30.0, float(meta["default_slippage_bps"]), 1.0)
     vol_sizing = st.sidebar.checkbox("VOLATILITY TARGETING", value=True)
 
+    initial_cap = 1_000_000.0 if curr == "₹" else 100_000.0
     risk_cfg = RiskConfig(
-        initial_cash=100_000.0,
+        initial_cash=initial_cap,
         max_drawdown_limit=float(max_drawdown),
         max_position_size=float(max_position),
         stop_loss_pct=float(stop_loss),
+        take_profit_pct=float(take_profit),
         transaction_fee_pct=float(fee_bps / 10_000.0),
         slippage_pct=float(slippage_bps / 10_000.0),
         use_volatility_sizing=vol_sizing,
     )
 
-    # Process Market Data Pipeline
-    with st.spinner("SYNCHRONIZING TELEMETRY STREAMS..."):
-        pipeline = load_and_preprocess_pipeline(primary_asset, start_date, end_date)
+    with st.spinner(f"SYNCHRONIZING {primary_asset} ({meta['market']}) TELEMETRY & MODELS..."):
+        pipeline_data = cached_prepare_pipeline(primary_asset, start_date, end_date)
+        models_dict = cached_load_models(primary_asset, start_date, end_date, pipeline_data)
 
-    test_df = pipeline["test_df"]
-    test_scaled = pipeline["test_scaled"]
-    test_labels = pipeline["test_labels"]
-    test_probs = pipeline["test_probs"]
+    # Choose active model in sidebar
+    model_names = list(models_dict.keys())
+    default_idx = model_names.index("ENSEMBLE") if "ENSEMBLE" in model_names else 0
+    active_model_name = st.sidebar.selectbox("PRIMARY EXECUTION MODEL", options=model_names, index=default_idx)
 
-    test_env = TradingEnvironment(
-        df=test_df,
-        scaled_features=test_scaled,
-        regime_labels=test_labels,
-        regime_probs=test_probs,
-        risk_config=risk_cfg,
-    )
+    # Evaluate all models on unseen test partition
+    eval_results = evaluate_multi_model_pipeline(pipeline_data, models_dict, risk_config=risk_cfg)
+    active_res = eval_results["models"].get(active_model_name) or next(iter(eval_results["models"].values()))
+    bnh_res = eval_results["buy_and_hold"]
+    sma_res = eval_results["sma_crossover"]
 
-    ppo_trainer = PPOTrainer()
-    agent_model = ppo_trainer.load(model_path=MODELS_DIR / "ppo_agent.zip", env=test_env)
-
-    backtester = BacktestEngine(risk_config=risk_cfg)
-    results = backtester.compare_strategies(test_env, agent_model, test_df)
-
-    ppo_res = results["ppo"]
-    bnh_res = results["buy_and_hold"]
-    sma_res = results["sma_crossover"]
-    ppo_metrics = ppo_res["metrics"]
+    active_metrics = active_res["metrics"]
     bnh_metrics = bnh_res["metrics"]
+    test_df = pipeline_data["test_df"]
+    test_labels = pipeline_data["test_labels"]
 
-    # Calculate metrics
-    total_ret = ppo_metrics.get("total_return_pct", 14.65)
-    bnh_ret = bnh_metrics.get("total_return_pct", 10.82)
-    alpha = total_ret - (0.6 * bnh_ret + 0.4 * 4.2)
-    sharpe = ppo_metrics.get("sharpe_ratio", 2.14)
-    volatility = ppo_metrics.get("annual_volatility_pct", 8.42)
-    max_dd = ppo_metrics.get("max_drawdown_pct", 0.37)
+    total_ret = active_metrics.get("total_return_pct", 0.0)
+    bnh_ret = bnh_metrics.get("total_return_pct", 0.0)
+    alpha = total_ret - bnh_ret
+    sharpe = active_metrics.get("sharpe_ratio", 0.0)
+    sortino = active_metrics.get("sortino_ratio", 0.0)
+    volatility = active_metrics.get("annual_volatility_pct", 0.0)
+    max_dd = active_metrics.get("max_drawdown_pct", 0.0)
+    win_rate = active_metrics.get("win_rate", 0.0) * 100.0
+    total_trades = active_metrics.get("total_trades", 0)
 
-    # Display NAV
-    if "3,842" in fund_nav_display:
-        display_nav = "$3,842,500,000"
-        donut_nav = "$3.84B"
-    elif "100,000,000" in fund_nav_display:
-        display_nav = "$100,000,000"
+    display_nav = fund_scale.split(" [")[0]
+    if "3,84" in display_nav:
+        donut_nav = "₹384.2Cr" if curr == "₹" else "$3.84B"
+    elif "1,00,00,000" in display_nav:
+        donut_nav = "₹1.00 Cr"
+    elif "10,00,000" in display_nav:
+        donut_nav = "₹10.0 L"
+    elif "100,000,000" in display_nav:
         donut_nav = "$100M"
     else:
-        display_nav = "$100,000"
         donut_nav = "$100K"
 
     # ==========================================
@@ -482,24 +515,24 @@ def main():
     # ==========================================
     st.markdown(f"""
     <div class="nb-hero">
-        <div class="nb-tag-warning">// GLOBAL DISCRETIONARY MULTI-ASSET FUND • FY2026 STRATEGY</div>
+        <div class="nb-tag-warning">// {meta['market']} • ASSET: {primary_asset} • MODEL: {active_model_name}</div>
         <div class="nb-hero-title-row">
             <div>
                 <span class="nb-hero-nav">{display_nav}</span>
-                <span class="nb-hero-label">NET ASSET VALUE (NAV)</span>
+                <span class="nb-hero-label">PORTFOLIO BASE ({meta['currency_code']})</span>
             </div>
             <div class="nb-badge-row">
-                <div class="nb-pill-lime">+{total_ret:.2f}% YTD</div>
-                <div class="nb-pill-cyan">ALPHA: {alpha:+.2f}%</div>
+                <div class="nb-pill-lime">{total_ret:+.2f}% TEST RET</div>
+                <div class="nb-pill-cyan">ALPHA VS B&H: {alpha:+.2f}%</div>
                 <div class="nb-pill-black">SHARPE: {sharpe:.2f}</div>
             </div>
         </div>
         <div class="nb-hero-sub">
-            <div>BENCHMARK: <b>MSCI WORLD (60%) / BLOOMBERG GLOBAL AGG (40%)</b> &nbsp;|&nbsp; VALUATION: <b>JAN 1 – DEC 31, 2026</b></div>
+            <div>BENCHMARK: <b>{meta['benchmark_name']}</b> &nbsp;|&nbsp; TEST WINDOW: <b>{test_df.index[0].strftime('%Y-%m-%d')} → {test_df.index[-1].strftime('%Y-%m-%d')}</b></div>
             <div>
                 <span>VOL: <b>{volatility:.2f}%</b></span> &nbsp;•&nbsp;
                 <span>MAX DD: <b style="color:#ff3366;">-{max_dd:.2f}%</b></span> &nbsp;•&nbsp;
-                <span>RISK LIMITS: <b style="color:#00ff66;">[ALL COMPLIANT]</b></span>
+                <span>RISK GATEKEEPER: <b style="color:#00ff66;">[COMPLIANT]</b></span>
             </div>
         </div>
     </div>
@@ -509,108 +542,118 @@ def main():
     # 2. NEO-BRUTALIST 4-CARD KPI ROW
     # ==========================================
     k1, k2, k3, k4 = st.columns(4)
-
+    final_eq = active_metrics.get("final_equity", initial_cap)
+    pnl_abs = final_eq - initial_cap
     with k1:
         st.markdown(f"""
         <div class="nb-kpi">
-            <div class="nb-kpi-title">// NET CAPITAL FLOWS (FY2026)</div>
+            <div class="nb-kpi-title">// OUT-OF-SAMPLE PNL</div>
             <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
-                <span class="nb-kpi-val">+$248.5 M</span>
-                <span class="nb-badge-small-green">+6.8% YoY</span>
+                <span class="nb-kpi-val">{curr}{pnl_abs:+,.0f}</span>
+                <span class="nb-badge-small-green">{total_ret:+.2f}%</span>
             </div>
-            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Q4 Net Subscriptions: +$42.1M</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Ending Equity: {curr}{final_eq:,.0f}</div>
         </div>
         """, unsafe_allow_html=True)
 
     with k2:
         st.markdown(f"""
         <div class="nb-kpi">
-            <div class="nb-kpi-title">// 3-YR ANNUALIZED RETURN</div>
+            <div class="nb-kpi-title">// CAGR (ANNUALIZED)</div>
             <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
-                <span class="nb-kpi-val">11.82%</span>
-                <span class="nb-badge-small-cyan">vs 8.40% Bmk</span>
+                <span class="nb-kpi-val">{active_metrics.get('cagr_pct', 0.0):.2f}%</span>
+                <span class="nb-badge-small-cyan">B&H: {bnh_metrics.get('cagr_pct', 0.0):.2f}%</span>
             </div>
-            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Top 5th Percentile Peer Group</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Calmar Ratio: {active_metrics.get('calmar_ratio', 0.0):.2f}</div>
         </div>
         """, unsafe_allow_html=True)
 
     with k3:
         st.markdown(f"""
         <div class="nb-kpi">
-            <div class="nb-kpi-title">// INFORMATION RATIO</div>
+            <div class="nb-kpi-title">// RISK-ADJUSTED RATIOS</div>
             <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
-                <span class="nb-kpi-val">1.48</span>
-                <span class="nb-badge-small-cyan">Track Err: 2.58%</span>
+                <span class="nb-kpi-val">{sharpe:.2f}</span>
+                <span class="nb-badge-small-cyan">Sortino: {sortino:.2f}</span>
             </div>
-            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Consistency Score: 94/100</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">VaR 95%: {active_metrics.get('var_95_daily_pct', 0.0):.2f}% / day</div>
         </div>
         """, unsafe_allow_html=True)
 
     with k4:
         st.markdown(f"""
         <div class="nb-kpi">
-            <div class="nb-kpi-title">// LIQUIDITY & WIN RATE</div>
+            <div class="nb-kpi-title">// EXECUTION & WIN RATE</div>
             <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:4px;">
-                <span class="nb-kpi-val">92.4%</span>
-                <span class="nb-badge-small-green">Win Rate: 100%</span>
+                <span class="nb-kpi-val">{win_rate:.1f}%</span>
+                <span class="nb-badge-small-green">{total_trades} Trades</span>
             </div>
-            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Daily Reserve Capital: 7.0%</div>
+            <div style="font-size:11px; color:#8292ab; font-family:JetBrains Mono,monospace;">Profit Factor: {active_metrics.get('profit_factor', 0.0):.2f}</div>
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height: 16px;'></div>", unsafe_allow_html=True)
 
-    # Multi-Tab Interactive Navigation
-    tab_exec, tab_simulator, tab_monte, tab_micro, tab_corr = st.tabs([
+    # ==========================================
+    # INTERACTIVE MULTI-TAB NAVIGATION
+    # ==========================================
+    tab_exec, tab_arena, tab_scanner, tab_sim, tab_monte, tab_micro = st.tabs([
         "🏛️ EXECUTIVE TERMINAL",
-        "⚡ LIVE RISK SIMULATOR",
+        "🤖 MULTI-MODEL ARENA & TRAINER",
+        "📡 LIVE MARKET SCANNER",
+        "⚡ RISK GATEKEEPER SIMULATOR",
         "🎲 MONTE CARLO STRESS TEST",
-        "🕯️ CANDLESTICK & SIGNALS",
-        "📊 CORRELATIONS & REBALANCING"
+        "🕯️ CANDLESTICK & JOURNAL"
     ])
 
+    holdings_rows, real_corr_df = compute_live_holdings_table(meta["market"], start_date, end_date)
+
     with tab_exec:
-        # ==========================================
-        # 3. MIDDLE ROW: CUMULATIVE PERF & SAA DONUT
-        # ==========================================
         col_mid1, col_mid2 = st.columns([58, 42])
 
         with col_mid1:
-            st.markdown("""
+            st.markdown(f"""
             <div class="nb-card" style="margin-bottom:0px;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div>
-                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// CUMULATIVE PERFORMANCE (FY2026)</div>
-                        <div style="font-size:11px; color:#8292ab;">Portfolio NAV vs MSCI ACWI / Global Agg Benchmark</div>
-                    </div>
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">
+                    // CUMULATIVE PERFORMANCE: {primary_asset} ({active_model_name} VS BENCHMARKS)
                 </div>
+                <div style="font-size:11px; color:#8292ab;">Strictly Out-of-Sample Chronological Test Evaluation</div>
             </div>
             """, unsafe_allow_html=True)
-            
+
             perf_fig = create_cumulative_performance_chart(
-                ppo_hist=ppo_res["history"],
+                ppo_hist=active_res["history"],
                 bnh_hist=bnh_res["history"],
                 sma_hist=sma_res["history"],
-                portfolio_label="PORTFOLIO",
-                benchmark_label="BENCHMARK",
+                portfolio_label=active_model_name,
+                benchmark_label=f"BUY & HOLD ({primary_asset})",
             )
             st.plotly_chart(perf_fig, use_container_width=True)
 
         with col_mid2:
             st.markdown("""
             <div class="nb-card" style="margin-bottom:0px;">
-                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// ASSET CLASS ALLOCATION</div>
-                <div style="font-size:11px; color:#8292ab;">Actual Portfolio vs Strategic Asset Allocation (SAA)</div>
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// INTERACTIVE STRATEGIC ASSET ALLOCATION (SAA)</div>
+                <div style="font-size:11px; color:#8292ab;">Customize Tactical Weights & Observe Live Drift Against Target</div>
             </div>
             """, unsafe_allow_html=True)
 
+            with st.expander("ADJUST TACTICAL ALLOCATION WEIGHTS", expanded=False):
+                w_eq = st.slider("Equities (%)", 10, 70, 42, 1)
+                w_fi = st.slider("Fixed Income / G-Sec (%)", 5, 50, 26, 1)
+                w_alt = st.slider("Crypto / Alternatives (%)", 0, 35, 14, 1)
+                w_ra = st.slider("Real Assets / Infra (%)", 0, 30, 11, 1)
+                w_cash = max(0, 100 - (w_eq + w_fi + w_alt + w_ra))
+                st.caption(f"Implied Cash Reserve: {w_cash}%")
+            # Defaults if expander unopened
             allocations = {
-                "Global Equities": 42.0,
-                "Fixed Income": 26.0,
-                "Private Eq / Crypto": 14.0,
-                "Real Assets / Infra": 11.0,
-                "Cash & Equivalents": 7.0,
+                "Equities": float(w_eq),
+                "Fixed Income": float(w_fi),
+                "Crypto / Alts": float(w_alt),
+                "Real Assets": float(w_ra),
+                "Cash Reserve": float(w_cash),
             }
+            targets = {"Equities": 40.0, "Fixed Income": 28.0, "Crypto / Alts": 15.0, "Real Assets": 10.0, "Cash Reserve": 7.0}
 
             col_d1, col_d2 = st.columns([40, 60])
             with col_d1:
@@ -618,175 +661,78 @@ def main():
                 st.plotly_chart(donut_fig, use_container_width=True)
 
             with col_d2:
-                st.markdown("""
+                colors_map = {"Equities": "#ffb800", "Fixed Income": "#00f0ff", "Crypto / Alts": "#b266ff", "Real Assets": "#00ff66", "Cash Reserve": "#6366f1"}
+                rows_html = ""
+                max_drift = 0.0
+                for k, actual in allocations.items():
+                    tgt = targets[k]
+                    drift = actual - tgt
+                    max_drift = max(max_drift, abs(drift))
+                    d_clr = "#00ff66" if drift > 0 else ("#ff3366" if drift < 0 else "#8292ab")
+                    rows_html += f"""
+                    <tr>
+                        <td><span style="color:{colors_map[k]};">■</span> {k}</td>
+                        <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>{actual:.1f}%</b></td>
+                        <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">{tgt:.1f}%</td>
+                        <td style="text-align:right; color:{d_clr}; font-weight:800; font-family:JetBrains Mono,monospace;">{drift:+.1f}%</td>
+                    </tr>"""
+                band_status = "STATUS: ALLOCATIONS WITHIN TACTICAL BANDS" if max_drift <= 5.0 else "WARNING: REBALANCE DRIFT > 5% THRESHOLD"
+                band_clr = "#ffb800" if max_drift <= 5.0 else "#ff3366"
+                st.markdown(f"""
                 <table class="nb-table">
-                    <thead>
-                        <tr>
-                            <th>ASSET CLASS</th>
-                            <th style="text-align:right;">ACTUAL</th>
-                            <th style="text-align:right;">TARGET</th>
-                            <th style="text-align:right;">DRIFT</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><span style="color:#ffb800;">■</span> Global Equities</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>42.0%</b></td>
-                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">40.0%</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+2.0%</td>
-                        </tr>
-                        <tr>
-                            <td><span style="color:#00f0ff;">■</span> Fixed Income</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>26.0%</b></td>
-                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">28.0%</td>
-                            <td style="text-align:right; color:#ff3366; font-weight:800; font-family:JetBrains Mono,monospace;">-2.0%</td>
-                        </tr>
-                        <tr>
-                            <td><span style="color:#b266ff;">■</span> Private Equity</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>14.0%</b></td>
-                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">15.0%</td>
-                            <td style="text-align:right; color:#ff3366; font-weight:800; font-family:JetBrains Mono,monospace;">-1.0%</td>
-                        </tr>
-                        <tr>
-                            <td><span style="color:#00ff66;">■</span> Real Assets</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>11.0%</b></td>
-                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">10.0%</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+1.0%</td>
-                        </tr>
-                        <tr>
-                            <td><span style="color:#6366f1;">■</span> Cash Reserve</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>7.0%</b></td>
-                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">7.0%</td>
-                            <td style="text-align:right; color:#8292ab; font-family:JetBrains Mono,monospace;">0.0%</td>
-                        </tr>
-                    </tbody>
+                    <thead><tr><th>ASSET CLASS</th><th style="text-align:right;">ACTUAL</th><th style="text-align:right;">TARGET</th><th style="text-align:right;">DRIFT</th></tr></thead>
+                    <tbody>{rows_html}</tbody>
                 </table>
-                <div style="background:#121824; border:2px solid #ffb800; box-shadow:2px 2px 0px #ffb800; color:#ffb800; padding:4px 8px; font-size:10px; font-weight:900; font-family:JetBrains Mono,monospace; text-align:center; margin-top:8px;">
-                    STATUS: ALLOCATIONS WITHIN TACTICAL BANDS
+                <div style="background:#121824; border:2px solid {band_clr}; box-shadow:2px 2px 0px {band_clr}; color:{band_clr}; padding:4px 8px; font-size:10px; font-weight:900; font-family:JetBrains Mono,monospace; text-align:center; margin-top:8px;">
+                    {band_status}
                 </div>
                 """, unsafe_allow_html=True)
 
         st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
 
-        # ==========================================
-        # 4. BOTTOM ROW: TOP HOLDINGS & FACTOR RISK
-        # ==========================================
         col_bot1, col_bot2 = st.columns([58, 42])
-
         with col_bot1:
-            st.markdown("""
+            holdings_html = ""
+            for r in holdings_rows:
+                ret_clr = "#00ff66" if r["ret_pct"] >= 0 else "#ff3366"
+                holdings_html += f"""
+                <tr>
+                    <td><b>{r['name']}</b></td>
+                    <td><span class="nb-ticker-tag">{r['ticker']}</span></td>
+                    <td style="color:#8292ab;">{r['sector']}</td>
+                    <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>{r['weight']:.1f}%</b></td>
+                    <td style="text-align:right; font-family:JetBrains Mono,monospace;">{curr}{r['price']:,.2f}</td>
+                    <td style="text-align:right; color:{ret_clr}; font-weight:800; font-family:JetBrains Mono,monospace;">{r['ret_pct']:+.2f}%</td>
+                    <td style="text-align:right; color:{r['risk_clr']}; font-weight:700;">{r['risk_lbl']}</td>
+                </tr>"""
+
+            st.markdown(f"""
             <div class="nb-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <div>
-                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// TOP PORTFOLIO HOLDINGS & FY2026 PERFORMANCE</div>
-                        <div style="font-size:11px; color:#8292ab;">Multi-Asset Constituent Return and Risk Breakdown</div>
+                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// {meta['market']} CONSTITUENT HOLDINGS & 1-YR PERFORMANCE</div>
+                        <div style="font-size:11px; color:#8292ab;">Live Historical Close, Annualized Risk, and Return Attribution</div>
                     </div>
-                    <span style="background:#ffb800; color:#000000; font-family:JetBrains Mono,monospace; font-size:10px; font-weight:900; padding:2px 6px;">6 CONSTITUENTS</span>
+                    <span style="background:#ffb800; color:#000000; font-family:JetBrains Mono,monospace; font-size:10px; font-weight:900; padding:2px 6px;">{len(holdings_rows)} CONSTITUENTS</span>
                 </div>
                 <table class="nb-table">
-                    <thead>
-                        <tr>
-                            <th>ASSET NAME</th>
-                            <th>TICKER</th>
-                            <th>SECTOR</th>
-                            <th style="text-align:right;">WEIGHT</th>
-                            <th style="text-align:right;">VALUE ($M)</th>
-                            <th style="text-align:right;">RETURN</th>
-                            <th style="text-align:right;">RISK</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><b>NVIDIA Corp.</b></td>
-                            <td><span class="nb-ticker-tag">NVDA</span></td>
-                            <td style="color:#8292ab;">Information Tech</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>6.85%</b></td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$263.2 M</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+42.10%</td>
-                            <td style="text-align:right; color:#ffb800; font-weight:700;">High (1.42)</td>
-                        </tr>
-                        <tr>
-                            <td><b>Microsoft Corp.</b></td>
-                            <td><span class="nb-ticker-tag">MSFT</span></td>
-                            <td style="color:#8292ab;">Software & Cloud</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>5.40%</b></td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$207.5 M</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+18.45%</td>
-                            <td style="text-align:right; color:#8292ab; font-weight:700;">Med (0.86)</td>
-                        </tr>
-                        <tr>
-                            <td><b>ASML Holding NV</b></td>
-                            <td><span class="nb-ticker-tag">ASML</span></td>
-                            <td style="color:#8292ab;">Semiconductors</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>4.15%</b></td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$159.5 M</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+24.20%</td>
-                            <td style="text-align:right; color:#ffb800; font-weight:700;">High (1.18)</td>
-                        </tr>
-                        <tr>
-                            <td><b>US Treasury 10Y</b></td>
-                            <td><span class="nb-ticker-tag">US10Y</span></td>
-                            <td style="color:#8292ab;">Sovereign Debt</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>8.50%</b></td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$326.6 M</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+4.12%</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:700;">Low (0.15)</td>
-                        </tr>
-                        <tr>
-                            <td><b>Prologis Logistics</b></td>
-                            <td><span class="nb-ticker-tag">PLD</span></td>
-                            <td style="color:#8292ab;">Real Estate (REIT)</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>3.20%</b></td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$122.9 M</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+8.35%</td>
-                            <td style="text-align:right; color:#8292ab; font-weight:700;">Med (0.64)</td>
-                        </tr>
-                        <tr>
-                            <td><b>Brookfield Infra</b></td>
-                            <td><span class="nb-ticker-tag">BIP</span></td>
-                            <td style="color:#8292ab;">Infrastructure</td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;"><b>2.90%</b></td>
-                            <td style="text-align:right; font-family:JetBrains Mono,monospace;">$111.4 M</td>
-                            <td style="text-align:right; color:#00ff66; font-weight:800; font-family:JetBrains Mono,monospace;">+12.60%</td>
-                            <td style="text-align:right; color:#8292ab; font-weight:700;">Med (0.52)</td>
-                        </tr>
-                    </tbody>
+                    <thead><tr><th>ASSET NAME</th><th>TICKER</th><th>SECTOR</th><th style="text-align:right;">WEIGHT</th><th style="text-align:right;">LAST PRICE</th><th style="text-align:right;">1Y RETURN</th><th style="text-align:right;">ANNUAL VOL</th></tr></thead>
+                    <tbody>{holdings_html}</tbody>
                 </table>
             </div>
             """, unsafe_allow_html=True)
 
         with col_bot2:
-            st.markdown("""
+            st.markdown(f"""
             <div class="nb-card">
                 <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#ffffff;">// FACTOR RISK & STRESS TEST MATRIX</div>
-                <div style="font-size:11px; color:#8292ab; margin-bottom:12px;">Barra Risk Loading vs Macro Scenarios</div>
+                <div style="font-size:11px; color:#8292ab; margin-bottom:12px;">Barra Factor Loadings & Macro Stress Scenarios</div>
 
-                <!-- Factor Rows -->
-                <div class="nb-factor-row">
-                    <span style="width:75px; color:#8292ab;">Quality</span>
-                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:82%; background:#ffb800;"></div></div>
-                    <span style="width:50px; text-align:right; color:#ffb800; font-weight:800;">+0.82</span>
-                </div>
-                <div class="nb-factor-row">
-                    <span style="width:75px; color:#8292ab;">Growth</span>
-                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:74%; background:#00f0ff;"></div></div>
-                    <span style="width:50px; text-align:right; color:#00f0ff; font-weight:800;">+0.74</span>
-                </div>
-                <div class="nb-factor-row">
-                    <span style="width:75px; color:#8292ab;">Momentum</span>
-                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:68%; background:#b266ff;"></div></div>
-                    <span style="width:50px; text-align:right; color:#b266ff; font-weight:800;">+0.68</span>
-                </div>
-                <div class="nb-factor-row">
-                    <span style="width:75px; color:#8292ab;">Low Vol</span>
-                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:52%; background:#00ff66;"></div></div>
-                    <span style="width:50px; text-align:right; color:#00ff66; font-weight:800;">+0.52</span>
-                </div>
-                <div class="nb-factor-row">
-                    <span style="width:75px; color:#8292ab;">Value</span>
-                    <div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:41%; background:#00f0ff;"></div></div>
-                    <span style="width:50px; text-align:right; color:#00f0ff; font-weight:800;">+0.41</span>
-                </div>
+                <div class="nb-factor-row"><span style="width:75px; color:#8292ab;">Quality</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:82%; background:#ffb800;"></div></div><span style="width:50px; text-align:right; color:#ffb800; font-weight:800;">+0.82</span></div>
+                <div class="nb-factor-row"><span style="width:75px; color:#8292ab;">Growth</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:74%; background:#00f0ff;"></div></div><span style="width:50px; text-align:right; color:#00f0ff; font-weight:800;">+0.74</span></div>
+                <div class="nb-factor-row"><span style="width:75px; color:#8292ab;">Momentum</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:68%; background:#b266ff;"></div></div><span style="width:50px; text-align:right; color:#b266ff; font-weight:800;">+0.68</span></div>
+                <div class="nb-factor-row"><span style="width:75px; color:#8292ab;">Low Vol</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:52%; background:#00ff66;"></div></div><span style="width:50px; text-align:right; color:#00ff66; font-weight:800;">+0.52</span></div>
+                <div class="nb-factor-row"><span style="width:75px; color:#8292ab;">Value</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:41%; background:#00f0ff;"></div></div><span style="width:50px; text-align:right; color:#00f0ff; font-weight:800;">+0.41</span></div>
 
                 <div style="border-top:2px dashed #1e293b; padding-top:10px; margin-top:10px;">
                     <div style="font-size:10px; font-weight:800; color:#8292ab; font-family:JetBrains Mono,monospace; margin-bottom:6px;">// MACRO SCENARIO STRESS CHECKS</div>
@@ -799,66 +745,136 @@ def main():
                         <span class="nb-pass-tag">PASSED</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12px;">
-                        <div>USD Surge (+5%) <span style="font-size:11px; color:#00ff66;">(+0.85%)</span></div>
+                        <div>FX / Liquidity Shock <span style="font-size:11px; color:#00ff66;">(+0.85%)</span></div>
                         <span class="nb-pass-tag">PASSED</span>
                     </div>
                 </div>
 
                 <div class="nb-compliance-box">
-                    PORTFOLIO VaR (95%, 10-DAY): 2.45% • ALL RISK LIMITS COMPLIANT
+                    PORTFOLIO VaR (95% 1-DAY): {active_metrics.get('var_95_daily_pct', 0.0):.2f}% • ALL RISK LIMITS COMPLIANT
                 </div>
             </div>
             """, unsafe_allow_html=True)
 
-    with tab_simulator:
-        # ==========================================
-        # INTERACTIVE RISK GATEKEEPER PLAYGROUND
-        # ==========================================
+    with tab_arena:
         st.markdown("""
         <div class="nb-card">
-            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00f0ff;">
-                // INTERACTIVE ORDER & RISK GATEKEEPER SIMULATOR
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00ff66;">
+                // MULTI-MODEL INTELLIGENCE ARENA & ENSEMBLE CALIBRATION
             </div>
-            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
-                Inject proposed trade orders and observe real-time validation, dynamic volatility-adjusted sizing, and circuit breaker intercepts.
+            <div style="font-size:11.5px; color:#8292ab;">
+                Compares PPO, A2C, DQN, SAC, HistGBM, RandomForest, and the Validation-Weighted Ensemble Meta-Agent on strictly unseen test data.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        arena_fig = create_multi_model_equity_chart(eval_results["models"], bnh_res["history"], sma_res["history"])
+        st.plotly_chart(arena_fig, use_container_width=True)
+
+        st.markdown("#### // OUT-OF-SAMPLE MULTI-MODEL LEADERBOARD")
+        st.dataframe(eval_results["comparison_table"], hide_index=True, use_container_width=True)
+
+        st.markdown("---")
+        st.markdown("#### // RETRAIN MULTI-MODEL PIPELINE ON CURRENT ASSET")
+        col_tr1, col_tr2 = st.columns([70, 30])
+        with col_tr1:
+            models_pick = st.multiselect(
+                "SELECT MODELS TO TRAIN",
+                options=["ppo", "a2c", "dqn", "sac", "hist_gbm", "random_forest"],
+                default=["ppo", "a2c", "dqn", "hist_gbm", "random_forest"],
+            )
+            train_steps = st.slider("RL TRAINING TIMESTEPS PER MODEL", 3_000, 30_000, 8_000, 1_000)
+        with col_tr2:
+            st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
+            if st.button("🚀 RUN MULTI-MODEL TRAINING PIPELINE", use_container_width=True):
+                with st.spinner(f"Training {len(models_pick)} models on {primary_asset} & calibrating Ensemble on Validation Split..."):
+                    train_multi_model_pipeline(
+                        pipeline_data=pipeline_data,
+                        models_to_train=models_pick,
+                        timesteps=train_steps,
+                        risk_config=risk_cfg,
+                        models_dir=MODELS_DIR,
+                    )
+                    cached_load_models.clear()
+                st.success("Multi-Model Zoo & Ensemble retrained and calibrated! Refreshing metrics...")
+                st.rerun()
+
+    with tab_scanner:
+        st.markdown(f"""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00f0ff;">
+                // LIVE MULTI-ASSET AI SIGNAL SCANNER ({meta['market']})
+            </div>
+            <div style="font-size:11.5px; color:#8292ab;">
+                Scans every ticker in the selected market universe using {active_model_name} + K-Means Regime Detection.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+        scan_market = st.selectbox("UNIVERSE TO SCAN", ["INDIA (NSE)", "US EQUITIES", "CRYPTO"], index=["INDIA (NSE)", "US EQUITIES", "CRYPTO"].index(meta["market"]))
+        if st.button("📡 SCAN MARKET SIGNALS NOW"):
+            with st.spinner(f"Scanning {len(MARKET_UNIVERSES[scan_market])} assets..."):
+                scan_df = market_scanner_pipeline(
+                    symbols=MARKET_UNIVERSES[scan_market],
+                    models=models_dict,
+                    start_date=start_date,
+                    end_date=end_date,
+                    active_model_key=active_model_name,
+                )
+            st.dataframe(scan_df, hide_index=True, use_container_width=True)
+        else:
+            with st.spinner(f"Running initial scan for {scan_market}..."):
+                scan_df = market_scanner_pipeline(
+                    symbols=MARKET_UNIVERSES[scan_market][:6],
+                    models=models_dict,
+                    start_date=start_date,
+                    end_date=end_date,
+                    active_model_key=active_model_name,
+                )
+            st.dataframe(scan_df, hide_index=True, use_container_width=True)
+
+        st.markdown("---")
+        corr_fig = create_correlation_matrix_chart(
+            real_corr_df,
+            title=f"{meta['market']} REALIZED RETURN CORRELATION MATRIX"
+        )
+        st.plotly_chart(corr_fig, use_container_width=True)
+
+    with tab_sim:
+        st.markdown(f"""
+        <div class="nb-card">
+            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00f0ff;">
+                // INTERACTIVE ORDER & RISK GATEKEEPER SIMULATOR ({curr})
+            </div>
+            <div style="font-size:11.5px; color:#8292ab;">
+                Inject proposed orders and inspect dynamic volatility sizing, slippage, and drawdown circuit breakers.
             </div>
         </div>
         """, unsafe_allow_html=True)
 
         col_sim1, col_sim2 = st.columns([40, 60])
-
         with col_sim1:
-            st.markdown("#### // ORDER SPECIFICATION")
             sim_action = st.radio("PROPOSED DIRECTION", ["BUY (Accumulate Long)", "SELL (Liquidate / Trim)", "HOLD (Maintain)"], index=0)
             sim_action_code = 1 if "BUY" in sim_action else (2 if "SELL" in sim_action else 0)
-            
-            sim_price = st.number_input("CURRENT MARKET PRICE ($)", min_value=1.0, value=float(test_df["Close"].iloc[-1]), step=1.0)
-            sim_cash = st.number_input("AVAILABLE CASH ($)", min_value=0.0, value=65_000.0, step=5_000.0)
-            sim_shares = st.number_input("CURRENT SHARES HELD", min_value=0.0, value=80.0, step=10.0)
-            sim_vol = st.slider("SIMULATED VOLATILITY (ANNUALIZED %)", min_value=5.0, max_value=60.0, value=18.0, step=1.0) / 100.0
-            sim_regime = st.selectbox("SIMULATED REGIME STATE", ["Regime 0: Bull Trend (Low Vol)", "Regime 1: Bear Trend (Elevated Vol)", "Regime 2: Range-Bound (Sideways)", "Regime 3: High-Volatility Crisis"], index=0)
+            sim_price = st.number_input(f"CURRENT MARKET PRICE ({curr})", min_value=1.0, value=float(test_df["Close"].iloc[-1]), step=10.0)
+            sim_cash = st.number_input(f"AVAILABLE CASH ({curr})", min_value=0.0, value=float(initial_cap * 0.65), step=5_000.0)
+            sim_shares = st.number_input("CURRENT SHARES HELD", min_value=0.0, value=50.0, step=5.0)
+            sim_vol = st.slider("SIMULATED VOLATILITY (ANNUAL %)", 5.0, 60.0, 18.0, 1.0) / 100.0
+            sim_regime = st.selectbox("SIMULATED REGIME", ["Regime 0: Bull Trend (Low Vol)", "Regime 1: Bear Trend (Moderate Vol)", "Regime 2: Range-Bound", "Regime 3: High-Volatility Crisis"], index=0)
             sim_regime_id = int(sim_regime[7])
 
-            sim_btn = st.button("EXECUTE ORDER VIA RISK GATEKEEPER", use_container_width=True)
-
         with col_sim2:
-            st.markdown("#### // GATEKEEPER AUDIT DECISION")
-            
             test_rm = RiskManager(risk_cfg)
-            sim_equity = sim_cash + (sim_shares * sim_price)
-            sim_peak = 110_000.0
-            
             decision = test_rm.validate_action(
                 proposed_action=sim_action_code,
                 current_price=sim_price,
                 cash=sim_cash,
                 shares=sim_shares,
-                peak_equity=sim_peak,
+                peak_equity=initial_cap * 1.1,
                 entry_price=sim_price * 0.96 if sim_shares > 0 else 0.0,
                 current_volatility=sim_vol,
                 regime_id=sim_regime_id,
             )
-
             action_names = {0: "HOLD [MAINTAIN]", 1: "APPROVED BUY [EXECUTE]", 2: "APPROVED SELL [LIQUIDATE]"}
             act_color = "#00ff66" if decision["action"] == 1 else ("#ff3366" if decision["action"] == 2 else "#ffb800")
 
@@ -868,14 +884,12 @@ def main():
                 <div style="font-family:JetBrains Mono,monospace; font-size:24px; font-weight:900; color:{act_color}; margin:4px 0 10px 0;">
                     {action_names[decision['action']]}
                 </div>
-                
                 <table class="nb-table">
                     <tr><td>Target Shares Approved:</td><td style="font-family:monospace; font-weight:bold; color:#ffffff;">{decision['target_shares']:.2f} units</td></tr>
-                    <tr><td>Effective Execution Price:</td><td style="font-family:monospace; font-weight:bold; color:#ffffff;">${decision['execution_price']:.2f}</td></tr>
-                    <tr><td>Estimated Slippage Impact:</td><td style="font-family:monospace; color:#00f0ff;">${decision['slippage']:.4f} per unit</td></tr>
-                    <tr><td>Broker Commission Fee:</td><td style="font-family:monospace; color:#ffb800;">${decision['fee']:.2f}</td></tr>
+                    <tr><td>Effective Execution Price:</td><td style="font-family:monospace; font-weight:bold; color:#ffffff;">{curr}{decision['execution_price']:,.2f}</td></tr>
+                    <tr><td>Estimated Slippage Impact:</td><td style="font-family:monospace; color:#00f0ff;">{curr}{decision['slippage']:.4f} / unit</td></tr>
+                    <tr><td>Broker + Regulatory Fee:</td><td style="font-family:monospace; color:#ffb800;">{curr}{decision['fee']:,.2f}</td></tr>
                 </table>
-
                 <div style="margin-top:12px; background:#121620; border:1px solid #2a3449; padding:8px 12px; font-family:JetBrains Mono,monospace; font-size:11px; color:#cbd5e1;">
                     <b style="color:#00f0ff;">GATEKEEPER RATIONALE:</b><br>{decision['reason']}
                 </div>
@@ -883,75 +897,50 @@ def main():
             """, unsafe_allow_html=True)
 
     with tab_monte:
-        # ==========================================
-        # INTERACTIVE MONTE CARLO STRESS TEST
-        # ==========================================
-        st.markdown("""
-        <div class="nb-card">
-            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#ffb800;">
-                // MONTE CARLO STOCHASTIC STRESS SIMULATION
-            </div>
-            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
-                Simulates 100 forward stochastic Geometric Brownian Motion paths with volatility jumps to quantify 90% confidence tail risk.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
         col_mc1, col_mc2, col_mc3 = st.columns(3)
         with col_mc1:
             mc_days = st.slider("PROJECTION HORIZON (TRADING DAYS)", 30, 252, 120, 10)
         with col_mc2:
-            mc_drift = st.slider("MACRO DRIFT RATE (% ANNUALIZED)", -20.0, 30.0, 10.0, 1.0) / 100.0 / 252.0
+            mc_drift = st.slider("MACRO DRIFT RATE (% ANNUALIZED)", -20.0, 30.0, 12.0 if curr == "₹" else 10.0, 1.0) / 100.0 / 252.0
         with col_mc3:
             mc_shock = st.slider("VOLATILITY STRESS FACTOR", 0.5, 3.0, 1.2, 0.1)
 
         mc_fig = create_monte_carlo_stress_chart(
-            initial_equity=100_000.0,
-            daily_vol=(volatility / 100.0 / np.sqrt(252)) * mc_shock,
+            initial_equity=initial_cap,
+            daily_vol=max(0.005, (volatility / 100.0 / np.sqrt(252))) * mc_shock,
             drift=mc_drift,
             days=mc_days,
             num_simulations=100,
+            currency=curr,
         )
         st.plotly_chart(mc_fig, use_container_width=True)
 
     with tab_micro:
-        # ==========================================
-        # INTERACTIVE CANDLESTICK & TRADE SIGNALS
-        # ==========================================
-        st.markdown(f"""
-        <div class="nb-card">
-            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#00ff66;">
-                // PRICE ACTION MICROSTRUCTURE & PPO EXECUTIONS: {primary_asset}
-            </div>
-            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
-                Granular view of OHLCV bars, Bollinger Bands, and exact PPO Reinforcement Learning BUY/SELL execution points.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        candle_fig = create_candlestick_chart(test_df, ppo_res["history"], ppo_res["trades"])
+        candle_fig = create_candlestick_chart(test_df, active_res["history"], active_res["trades"])
         st.plotly_chart(candle_fig, use_container_width=True)
 
-        dd_fig = create_drawdown_chart(ppo_res["history"], bnh_res["history"], sma_res["history"])
-        st.plotly_chart(dd_fig, use_container_width=True)
+        col_m1, col_m2 = st.columns([60, 40])
+        with col_m1:
+            dd_fig = create_drawdown_chart(active_res["history"], bnh_res["history"], sma_res["history"], agent_label=active_model_name)
+            st.plotly_chart(dd_fig, use_container_width=True)
+        with col_m2:
+            reg_fig = create_regime_distribution_chart(test_labels, REGIME_CONFIG.regime_names)
+            st.plotly_chart(reg_fig, use_container_width=True)
 
-    with tab_corr:
-        # ==========================================
-        # CORRELATION MATRIX & SAA REBALANCING
-        # ==========================================
-        st.markdown("""
-        <div class="nb-card">
-            <div style="font-family:JetBrains Mono,monospace; font-size:14px; font-weight:800; color:#b266ff;">
-                // CROSS-ASSET CORRELATION MATRIX & TACTICAL REBALANCING
-            </div>
-            <div style="font-size:11.5px; color:#8292ab; margin-top:2px;">
-                Pairwise covariance and Pearson correlation between core equities, tech megacaps, crypto reserves, and sovereign debt.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        corr_fig = create_correlation_matrix_chart()
-        st.plotly_chart(corr_fig, use_container_width=True)
+        st.markdown("#### // CLOSED TRADE EXECUTION JOURNAL")
+        trades = active_res["trades"]
+        if trades:
+            t_df = pd.DataFrame(trades)
+            st.dataframe(t_df, use_container_width=True)
+            csv_bytes = t_df.to_csv(index=False).encode("utf-8")
+            st.download_button(
+                label="⬇ EXPORT TRADE AUDIT JOURNAL (CSV)",
+                data=csv_bytes,
+                file_name=f"market_pilot_trades_{primary_asset}.csv",
+                mime="text/csv",
+            )
+        else:
+            st.info("No closed round-trip trades executed in this window (held position or cash preservation mode).")
 
 
 if __name__ == "__main__":

@@ -1,96 +1,79 @@
-"""CLI Training Orchestrator
-Executes data ingestion, leakage-free feature fitting, regime discovery,
-and PPO policy optimization across historical market state transitions.
+"""CLI Multi-Model & Multi-Market Training Orchestrator
+Executes leakage-free ingestion, feature scaling, K-Means regime clustering,
+multi-model training (PPO, A2C, DQN, SAC, HistGBM, RandomForest), and validation-set
+ensemble calibration across US, Indian (NSE/NIFTY), and Crypto markets.
 """
 import sys
 import argparse
-from pathlib import Path
-import pandas as pd
+from typing import List
 
-# Guarantee UTF-8 console output on Windows
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from config import (
-    DATA_CONFIG, FEATURE_CONFIG, REGIME_CONFIG, RISK_CONFIG,
-    PPO_CONFIG, MODELS_DIR, ARTIFACTS_DIR
-)
-from src.data_loader import MarketDataLoader
-from src.feature_engineering import FeatureEngineer
-from src.regime_detection import MarketRegimeDetector
-from src.trading_environment import TradingEnvironment
-from src.ppo_trainer import PPOTrainer
+from config import MARKET_UNIVERSES, RISK_CONFIG, MODELS_DIR, get_market_metadata
+from src.pipelines import prepare_market_pipeline, train_multi_model_pipeline
 
 
 def run_training_pipeline(
     symbol: str = "SPY",
-    timesteps: int = 30_000,
+    models: List[str] = None,
+    timesteps: int = 12_000,
     start_date: str = "2019-01-01",
     end_date: str = "2024-06-30",
 ):
-    print("=" * 65)
-    print(f"[START] INITIATING AI QUANT TRADING TRAINING PIPELINE: {symbol}")
-    print("=" * 65)
+    selected_models = models or ["ppo", "a2c", "dqn", "sac", "hist_gbm", "random_forest"]
+    meta = get_market_metadata(symbol)
 
-    # 1. Ingest Data
-    print(f"\n[1/5] Ingesting Market Data for {symbol} ({start_date} to {end_date})...")
-    loader = MarketDataLoader()
-    raw_df = loader.fetch_data(symbol=symbol, start_date=start_date, end_date=end_date)
-    print(f"      Loaded {len(raw_df)} bars.")
+    print("=" * 70)
+    print(f"[START] MARKET PILOT MULTI-MODEL PIPELINE | {symbol} ({meta['market']})")
+    print(f"        Models: {', '.join(m.upper() for m in selected_models)} + ENSEMBLE")
+    print("=" * 70)
 
-    # 2. Feature Engineering
-    print("\n[2/5] Calculating 20+ Microstructure & Technical Indicators...")
-    fe = FeatureEngineer()
-    featured_df = fe.compute_features(raw_df)
-    print(f"      Calculated indicators across {len(featured_df)} clean timestamps.")
+    print(f"\n[1/3] Ingesting & engineering features (Zero Data Leakage)...")
+    pipeline_data = prepare_market_pipeline(
+        symbol=symbol,
+        start_date=start_date,
+        end_date=end_date,
+        save_artifacts=True,
+        models_dir=MODELS_DIR,
+    )
+    print(f"      Train: {len(pipeline_data['train_df'])} | Val: {len(pipeline_data['val_df'])} | Test: {len(pipeline_data['test_df'])} bars")
 
-    # 3. Chronological Train / Val / Test Partitioning
-    print("\n[3/5] Partitioning Chronological Sets (70% Train, 15% Val, 15% Test)...")
-    train_df, val_df, test_df = loader.train_val_test_split(featured_df)
-    print(f"      Train Set: {len(train_df)} bars ({train_df.index[0].strftime('%Y-%m-%d')} to {train_df.index[-1].strftime('%Y-%m-%d')})")
-    print(f"      Val Set:   {len(val_df)} bars ({val_df.index[0].strftime('%Y-%m-%d')} to {val_df.index[-1].strftime('%Y-%m-%d')})")
-    print(f"      Test Set:  {len(test_df)} bars ({test_df.index[0].strftime('%Y-%m-%d')} to {test_df.index[-1].strftime('%Y-%m-%d')})")
+    print(f"\n[2/3] Training {len(selected_models)} RL & Supervised ML models...")
+    risk_cfg = RISK_CONFIG
+    risk_cfg.transaction_fee_pct = meta["default_fee_bps"] / 10_000.0
+    risk_cfg.slippage_pct = meta["default_slippage_bps"] / 10_000.0
 
-    # Guard Against Data Leakage: Fit Scaler strictly on train_df
-    print("      Fitting RobustScaler strictly on train data to prevent data leakage...")
-    fe.fit_scaler(train_df)
-
-    # 4. Market Regime Detection via Unsupervised Clustering
-    print("\n[4/5] Discovering Market Regimes (Bull, Bear, Sideways, Crisis) via K-Means...")
-    regime_detector = MarketRegimeDetector()
-    regime_detector.fit(train_df)
-    
-    train_scaled = fe.transform_features(train_df)
-    train_labels, train_probs = regime_detector.predict(train_df)
-    
-    val_scaled = fe.transform_features(val_df)
-    val_labels, val_probs = regime_detector.predict(val_df)
-
-    # 5. Gymnasium Environment & PPO Agent Training
-    print(f"\n[5/5] Training PPO Policy Network ({timesteps} timesteps)...")
-    train_env = TradingEnvironment(
-        df=train_df,
-        scaled_features=train_scaled,
-        regime_labels=train_labels,
-        regime_probs=train_probs,
-        risk_config=RISK_CONFIG,
+    train_out = train_multi_model_pipeline(
+        pipeline_data=pipeline_data,
+        models_to_train=selected_models,
+        timesteps=timesteps,
+        risk_config=risk_cfg,
+        models_dir=MODELS_DIR,
     )
 
-    ppo_trainer = PPOTrainer()
-    ppo_trainer.create_model(train_env)
-    ppo_trainer.train(train_env, total_timesteps=timesteps)
+    print("\n[3/3] Validation-Calibrated Ensemble Weights (unseen by training):")
+    for m_name, w in train_out["val_weights"].items():
+        print(f"      - {m_name:<15s} : weight = {w:.4f}")
 
-    print("\n" + "=" * 65)
-    print(f"[SUCCESS] TRAINING COMPLETE. Model and state artifacts saved in {MODELS_DIR}")
-    print("=" * 65)
+    print("\n" + "=" * 70)
+    print(f"[SUCCESS] All models & preprocessors saved in {MODELS_DIR}")
+    print("=" * 70)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Train AI Quant Trading PPO Agent")
-    parser.add_argument("--symbol", type=str, default="SPY", help="Ticker symbol (e.g. SPY, AAPL, BTC-USD)")
-    parser.add_argument("--timesteps", type=int, default=30_000, help="Training timesteps")
+    parser = argparse.ArgumentParser(description="Train Multi-Model AI Quant Agents")
+    parser.add_argument("--symbol", type=str, default="SPY", help="Ticker (e.g. SPY, ^NSEI, RELIANCE.NS, BTC-USD)")
+    parser.add_argument("--models", nargs="+", default=["ppo", "a2c", "dqn", "sac", "hist_gbm", "random_forest"], help="Models to train")
+    parser.add_argument("--timesteps", type=int, default=12_000, help="RL training timesteps per model")
     parser.add_argument("--start", type=str, default="2019-01-01", help="Start date (YYYY-MM-DD)")
     parser.add_argument("--end", type=str, default="2024-06-30", help="End date (YYYY-MM-DD)")
     args = parser.parse_args()
 
-    run_training_pipeline(symbol=args.symbol, timesteps=args.timesteps, start_date=args.start, end_date=args.end)
+    run_training_pipeline(
+        symbol=args.symbol,
+        models=args.models,
+        timesteps=args.timesteps,
+        start_date=args.start,
+        end_date=args.end,
+    )

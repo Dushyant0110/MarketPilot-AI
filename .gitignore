@@ -22,7 +22,7 @@ wheels/
 .pytest_cache/
 .coverage
 htmlcov/
-.streamlit/
+.streamlit/secrets.toml
 data/raw/*.csv
 data/processed/*.csv
 models/*.zip

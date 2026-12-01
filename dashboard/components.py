@@ -1,18 +1,17 @@
 """Module 6 (Part A) — Neo-Brutalist Quantitative Visualization Components
 High-impact, high-contrast industrial financial charts:
 - Stark offset shadows, sharp geometric framing, high-contrast palette (#00FF66, #FFB800, #00F0FF, #FF3366)
-- Interactive glowing cumulative performance curve with callout badges
+- Multi-model comparative cumulative performance trajectories
 - Tactical Asset Allocation Donut with stark drift indicators
 - Interactive Candlestick chart with technical overlays and execution points
 - Monte Carlo Stochastic Stress Test Fan Chart
-- Cross-Asset Correlation Heatmap
+- Dynamic Cross-Asset Correlation Heatmap (India NSE, US Equities, Crypto)
 """
 from typing import Dict, Any, List, Optional
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-
 
 # Neo-Brutalist Theme Constants
 NB_BG = "#0c0e14"
@@ -23,6 +22,7 @@ NB_YELLOW = "#ffb800"
 NB_CYAN = "#00f0ff"
 NB_RED = "#ff3366"
 NB_PURPLE = "#b266ff"
+NB_ORANGE = "#ff6b35"
 NB_TEXT = "#f1f5f9"
 NB_MUTED = "#8292ab"
 
@@ -31,7 +31,7 @@ def create_cumulative_performance_chart(
     ppo_hist: pd.DataFrame,
     bnh_hist: pd.DataFrame,
     sma_hist: Optional[pd.DataFrame] = None,
-    portfolio_label: str = "PPO DRL AGENT",
+    portfolio_label: str = "ACTIVE AGENT",
     benchmark_label: str = "BUY & HOLD BENCHMARK",
 ) -> go.Figure:
     """Renders neo-brutalist cumulative performance trajectory with sharp industrial lines."""
@@ -43,7 +43,6 @@ def create_cumulative_performance_chart(
         x_vals = ppo_hist.get("timestamp", np.arange(len(ppo_hist)))
         x_axis = pd.to_datetime(x_vals) if not isinstance(x_vals.iloc[0], (int, np.integer)) else np.arange(len(ppo_hist))
 
-        # Main Portfolio Line (Acid Lime with solid 3px stroke)
         fig.add_trace(
             go.Scatter(
                 x=x_axis,
@@ -57,7 +56,6 @@ def create_cumulative_performance_chart(
             )
         )
 
-        # Final callout badge
         last_x = x_axis.iloc[-1] if hasattr(x_axis, "iloc") else x_axis[-1]
         last_y = float(ppo_pct.iloc[-1])
         fig.add_annotation(
@@ -146,6 +144,88 @@ def create_cumulative_performance_chart(
     return fig
 
 
+def create_multi_model_equity_chart(
+    model_results: Dict[str, Dict[str, Any]],
+    bnh_hist: pd.DataFrame,
+    sma_hist: Optional[pd.DataFrame] = None,
+) -> go.Figure:
+    """Plots all RL + ML + Ensemble equity curves side-by-side against benchmarks."""
+    fig = go.Figure()
+    palette = {
+        "ENSEMBLE": (NB_LIME, 3.4, "solid"),
+        "PPO": (NB_YELLOW, 2.2, "solid"),
+        "A2C": (NB_PURPLE, 2.0, "solid"),
+        "DQN": (NB_ORANGE, 2.0, "solid"),
+        "SAC": ("#f472b6", 2.0, "solid"),
+        "HIST_GBM": ("#38bdf8", 2.0, "dashdot"),
+        "RANDOM_FOREST": ("#a3e635", 2.0, "dashdot"),
+    }
+
+    for label, res in model_results.items():
+        hist = res.get("history", pd.DataFrame())
+        if hist.empty or "equity" not in hist.columns:
+            continue
+        init_v = float(hist["equity"].iloc[0])
+        pct = ((hist["equity"] - init_v) / init_v) * 100.0
+        x_vals = hist.get("timestamp", np.arange(len(hist)))
+        x_axis = pd.to_datetime(x_vals) if not isinstance(x_vals.iloc[0], (int, np.integer)) else np.arange(len(hist))
+        color, width, dash = palette.get(label.upper(), (NB_TEXT, 1.8, "solid"))
+
+        fig.add_trace(
+            go.Scatter(
+                x=x_axis,
+                y=pct,
+                mode="lines",
+                name=f"{label} [{pct.iloc[-1]:+.2f}%]",
+                line=dict(color=color, width=width, dash=dash),
+            )
+        )
+
+    if not bnh_hist.empty and "equity" in bnh_hist.columns:
+        init_b = float(bnh_hist["equity"].iloc[0])
+        pct_b = ((bnh_hist["equity"] - init_b) / init_b) * 100.0
+        x_vals = bnh_hist.get("timestamp", np.arange(len(bnh_hist)))
+        x_axis = pd.to_datetime(x_vals) if not isinstance(x_vals.iloc[0], (int, np.integer)) else np.arange(len(bnh_hist))
+        fig.add_trace(
+            go.Scatter(
+                x=x_axis,
+                y=pct_b,
+                mode="lines",
+                name=f"BUY & HOLD [{pct_b.iloc[-1]:+.2f}%]",
+                line=dict(color=NB_CYAN, width=2.0, dash="dash"),
+            )
+        )
+
+    if sma_hist is not None and not sma_hist.empty and "equity" in sma_hist.columns:
+        init_s = float(sma_hist["equity"].iloc[0])
+        pct_s = ((sma_hist["equity"] - init_s) / init_s) * 100.0
+        x_vals = sma_hist.get("timestamp", np.arange(len(sma_hist)))
+        x_axis = pd.to_datetime(x_vals) if not isinstance(x_vals.iloc[0], (int, np.integer)) else np.arange(len(sma_hist))
+        fig.add_trace(
+            go.Scatter(
+                x=x_axis,
+                y=pct_s,
+                mode="lines",
+                name=f"SMA 20/50 [{pct_s.iloc[-1]:+.2f}%]",
+                line=dict(color=NB_MUTED, width=1.6, dash="dot"),
+            )
+        )
+
+    fig.update_layout(
+        title="MULTI-MODEL ARENA: OUT-OF-SAMPLE CUMULATIVE RETURN (%)",
+        template="plotly_dark",
+        paper_bgcolor=NB_CARD_BG,
+        plot_bgcolor=NB_CARD_BG,
+        height=400,
+        margin=dict(l=35, r=35, t=50, b=30),
+        xaxis=dict(showgrid=True, gridcolor="#1b2438"),
+        yaxis=dict(showgrid=True, gridcolor="#1b2438", ticksuffix="%"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
+        hovermode="x unified",
+    )
+    return fig
+
+
 def create_asset_allocation_donut(
     allocations: Dict[str, float],
     nav_display: str = "$3.84B",
@@ -170,7 +250,7 @@ def create_asset_allocation_donut(
     )
 
     fig.add_annotation(
-        text=f"<span style='font-size:9px; color:{NB_MUTED}; font-weight:700; letter-spacing:1px; font-family:JetBrains Mono,monospace;'>NAV VALUATION</span><br><b style='font-size:18px; color:#ffffff; font-family:JetBrains Mono,monospace;'>{nav_display}</b>",
+        text=f"<span style='font-size:9px; color:{NB_MUTED}; font-weight:700; letter-spacing:1px; font-family:JetBrains Mono,monospace;'>NAV VALUATION</span><br><b style='font-size:17px; color:#ffffff; font-family:JetBrains Mono,monospace;'>{nav_display}</b>",
         x=0.5,
         y=0.5,
         showarrow=False,
@@ -204,7 +284,6 @@ def create_candlestick_chart(
 
     timestamps = df.index if isinstance(df.index, pd.DatetimeIndex) else pd.to_datetime(df.get("Date", np.arange(len(df))))
 
-    # Candlestick
     fig.add_trace(
         go.Candlestick(
             x=timestamps,
@@ -220,7 +299,6 @@ def create_candlestick_chart(
         col=1,
     )
 
-    # Moving Average Overlays
     if "sma_20" in df.columns:
         fig.add_trace(
             go.Scatter(x=timestamps, y=df["sma_20"], mode="lines", name="SMA 20", line=dict(color=NB_YELLOW, width=1.6)),
@@ -234,7 +312,6 @@ def create_candlestick_chart(
             col=1,
         )
 
-    # Buy / Sell execution markers
     if history_df is not None and not history_df.empty and "executed_action" in history_df.columns:
         buy_steps = history_df[history_df["executed_action"] == 1]
         sell_steps = history_df[history_df["executed_action"] == 2]
@@ -267,7 +344,6 @@ def create_candlestick_chart(
                 col=1,
             )
 
-    # Volume Subplot
     vol_colors = [NB_LIME if c >= o else NB_RED for c, o in zip(df["Close"], df["Open"])]
     fig.add_trace(
         go.Bar(x=timestamps, y=df["Volume"], name="Volume", marker_color=vol_colors, opacity=0.8),
@@ -291,12 +367,13 @@ def create_drawdown_chart(
     ppo_hist: pd.DataFrame,
     bnh_hist: pd.DataFrame,
     sma_hist: Optional[pd.DataFrame] = None,
+    agent_label: str = "ACTIVE AGENT",
 ) -> go.Figure:
     """Plots underwater portfolio drawdown curves with neo-brutalist styling."""
     fig = go.Figure()
 
     series_data = [
-        ("PPO AGENT", ppo_hist, NB_LIME),
+        (agent_label, ppo_hist, NB_LIME),
         ("BUY & HOLD", bnh_hist, NB_CYAN),
     ]
     if sma_hist is not None and not sma_hist.empty:
@@ -338,6 +415,7 @@ def create_monte_carlo_stress_chart(
     drift: float = 0.0004,
     days: int = 120,
     num_simulations: int = 100,
+    currency: str = "$",
 ) -> go.Figure:
     """Generates an interactive Monte Carlo stochastic stress-testing simulation."""
     np.random.seed(42)
@@ -353,48 +431,42 @@ def create_monte_carlo_stress_chart(
     t = np.arange(days + 1)
 
     fig = go.Figure()
-
-    # 5th to 95th percentile band (Tail Risk)
     fig.add_trace(go.Scatter(x=t, y=p95, mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=t, y=p5, mode="lines", line=dict(width=0), fill="tonexty", fillcolor="rgba(0, 240, 255, 0.07)", name="90% Confidence Interval"))
-
-    # 25th to 75th percentile band
     fig.add_trace(go.Scatter(x=t, y=p75, mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=t, y=p25, mode="lines", line=dict(width=0), fill="tonexty", fillcolor="rgba(0, 255, 102, 0.12)", name="50% Confidence Interval"))
-
-    # Median path (p50)
     fig.add_trace(go.Scatter(x=t, y=p50, mode="lines", name="Median Trajectory", line=dict(color=NB_LIME, width=2.8)))
-
-    # Worst-case path
-    worst_path = np.min(price_paths, axis=1)
-    fig.add_trace(go.Scatter(x=t, y=worst_path, mode="lines", name="Worst Case Stress Path", line=dict(color=NB_RED, width=2.0, dash="dot")))
+    fig.add_trace(go.Scatter(x=t, y=np.min(price_paths, axis=1), mode="lines", name="Worst Case Stress Path", line=dict(color=NB_RED, width=2.0, dash="dot")))
 
     fig.update_layout(
-        title="MONTE CARLO STOCHASTIC STRESS TESTING (100 PATHS)",
+        title=f"MONTE CARLO STOCHASTIC STRESS TESTING ({num_simulations} PATHS)",
         template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=340,
         xaxis_title="Horizon (Trading Days Ahead)",
-        yaxis_title="Projected Equity ($)",
+        yaxis_title=f"Projected Equity ({currency})",
         margin=dict(l=35, r=35, t=45, b=35),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
     )
     return fig
 
 
-def create_correlation_matrix_chart() -> go.Figure:
-    """Renders cross-asset correlation matrix heatmap in neo-brutalist styling."""
-    assets = ["SPY", "NVDA", "MSFT", "AAPL", "BTC-USD", "ETH-USD", "US10Y"]
-    corr_matrix = np.array([
-        [1.00, 0.78, 0.82, 0.85, 0.42, 0.45, -0.22],
-        [0.78, 1.00, 0.72, 0.69, 0.48, 0.52, -0.18],
-        [0.82, 0.72, 1.00, 0.79, 0.38, 0.41, -0.25],
-        [0.85, 0.69, 0.79, 1.00, 0.35, 0.39, -0.20],
-        [0.42, 0.48, 0.38, 0.35, 1.00, 0.86, -0.05],
-        [0.45, 0.52, 0.41, 0.39, 0.86, 1.00, -0.08],
-        [-0.22, -0.18, -0.25, -0.20, -0.05, -0.08, 1.00],
-    ])
+def create_correlation_matrix_chart(corr_df: Optional[pd.DataFrame] = None, title: str = "CROSS-ASSET REGIME CORRELATION MATRIX") -> go.Figure:
+    """Renders cross-asset correlation matrix heatmap computed from actual returns or default fallback."""
+    if corr_df is not None and not corr_df.empty:
+        assets = list(corr_df.columns)
+        corr_matrix = corr_df.values
+    else:
+        assets = ["SPY", "NVDA", "MSFT", "AAPL", "BTC-USD", "ETH-USD"]
+        corr_matrix = np.array([
+            [1.00, 0.78, 0.82, 0.85, 0.42, 0.45],
+            [0.78, 1.00, 0.72, 0.69, 0.48, 0.52],
+            [0.82, 0.72, 1.00, 0.79, 0.38, 0.41],
+            [0.85, 0.69, 0.79, 1.00, 0.35, 0.39],
+            [0.42, 0.48, 0.38, 0.35, 1.00, 0.86],
+            [0.45, 0.52, 0.41, 0.39, 0.86, 1.00],
+        ])
 
     fig = go.Figure(
         data=go.Heatmap(
@@ -407,16 +479,16 @@ def create_correlation_matrix_chart() -> go.Figure:
             text=np.round(corr_matrix, 2),
             texttemplate="%{text}",
             textfont=dict(family="JetBrains Mono, monospace", size=11, color="#ffffff"),
-            colorbar=dict(title="Correlation", tickfont=dict(color=NB_MUTED, size=9)),
+            colorbar=dict(title="Corr", tickfont=dict(color=NB_MUTED, size=9)),
         )
     )
 
     fig.update_layout(
-        title="CROSS-ASSET REGIME CORRELATION MATRIX",
+        title=title,
         template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
-        height=340,
+        height=380,
         margin=dict(l=35, r=35, t=45, b=35),
     )
     return fig
@@ -449,11 +521,11 @@ def create_regime_distribution_chart(regime_labels: np.ndarray, regime_names: Di
     return fig
 
 
-# Backward compatibility aliases
 create_equity_curves_chart = create_cumulative_performance_chart
 
 __all__ = [
     "create_cumulative_performance_chart",
+    "create_multi_model_equity_chart",
     "create_equity_curves_chart",
     "create_asset_allocation_donut",
     "create_candlestick_chart",

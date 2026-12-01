@@ -68,27 +68,53 @@ class MarketDataLoader:
         start_date: str = "2019-01-01",
         end_date: str = "2024-06-30",
         num_points: int = 1500,
-        seed: int = 42,
+        seed: Optional[int] = None,
     ) -> pd.DataFrame:
         """Generates realistic market OHLCV data with calibrated volatility clustering and jump-diffusion."""
+        if seed is None:
+            seed = sum(ord(ch) for ch in symbol) + 42
         np.random.seed(seed)
         date_range = pd.date_range(start=start_date, periods=num_points, freq="B")
         
-        # Base asset price scaling
-        initial_price = 280.0 if "SPY" in symbol else (15000.0 if "BTC" in symbol else 120.0)
+        # Base asset price scaling by market & ticker
+        sym_upper = symbol.upper()
+        if "^NSEI" in sym_upper:
+            initial_price = 11500.0
+        elif "^NSEBANK" in sym_upper:
+            initial_price = 28000.0
+        elif "TCS.NS" in sym_upper:
+            initial_price = 2100.0
+        elif "RELIANCE.NS" in sym_upper:
+            initial_price = 1350.0
+        elif "HDFCBANK.NS" in sym_upper or "INFY.NS" in sym_upper:
+            initial_price = 1050.0
+        elif sym_upper.endswith(".NS") or sym_upper.endswith(".BO"):
+            initial_price = 650.0
+        elif "BTC" in sym_upper:
+            initial_price = 15000.0
+        elif "ETH" in sym_upper:
+            initial_price = 800.0
+        elif "SPY" in sym_upper:
+            initial_price = 280.0
+        else:
+            initial_price = 120.0
+
         dt = 1.0 / 252.0
         
         # Bounded Heston / Ornstein-Uhlenbeck stochastic volatility
-        base_vol = 0.16 if "BTC" not in symbol else 0.45
-        min_vol = 0.10 if "BTC" not in symbol else 0.25
-        max_vol = 0.40 if "BTC" not in symbol else 0.85
+        is_crypto = "-USD" in sym_upper
+        is_india = sym_upper.endswith(".NS") or sym_upper.endswith(".BO") or sym_upper.startswith("^NSE")
+        base_vol = 0.45 if is_crypto else (0.18 if is_india else 0.16)
+        min_vol = 0.25 if is_crypto else 0.10
+        max_vol = 0.85 if is_crypto else 0.42
         
         returns = np.zeros(num_points)
         vol = base_vol
         
         for t in range(num_points):
-            # Macro market drift cycle (annualized ~10% expected equity market return)
-            macro_trend = 0.10 + 0.05 * np.sin(2 * np.pi * t / (num_points * 0.5))
+            # Macro market drift cycle (India ~12% nominal CAGR, US ~10%, Crypto ~18%)
+            base_drift = 0.12 if is_india else (0.15 if is_crypto else 0.10)
+            macro_trend = base_drift + 0.05 * np.sin(2 * np.pi * t / (num_points * 0.5))
             
             # Fast mean-reverting volatility
             vol = np.clip(
@@ -99,7 +125,7 @@ class MarketDataLoader:
             
             # Controlled jump diffusion (crisis events)
             jump = 0.0
-            if np.random.rand() < 0.01:  # 1% probability of jump
+            if np.random.rand() < 0.01:
                 jump = np.random.normal(-0.025, 0.015)
                 vol = min(max_vol, vol * 1.25)
                 
@@ -121,7 +147,7 @@ class MarketDataLoader:
         lows = np.minimum(lows, np.minimum(opens, price_series))
         
         # Volume generation
-        base_volume = 80_000_000 if "SPY" in symbol else (25_000_000 if "BTC" in symbol else 15_000_000)
+        base_volume = 80_000_000 if "SPY" in sym_upper else (25_000_000 if is_crypto else 8_000_000)
         volume_multipliers = np.exp(np.abs(returns) * 8.0) * np.random.lognormal(0, 0.2, num_points)
         volumes = (base_volume * volume_multipliers).astype(np.int64)
 
