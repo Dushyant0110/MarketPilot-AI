@@ -240,7 +240,6 @@ def market_scanner_pipeline(
 ) -> pd.DataFrame:
     """Scans a list of assets (e.g., Indian NSE Blue-Chips or US Equities) for latest signals & regimes."""
     loader = MarketDataLoader()
-    fe = FeatureEngineer()
     regime_detector = MarketRegimeDetector()
     model = models.get(active_model_key) or next(iter(models.values()))
 
@@ -249,11 +248,11 @@ def market_scanner_pipeline(
         try:
             meta = get_market_metadata(sym)
             raw_df = loader.fetch_data(symbol=sym, start_date=start_date, end_date=end_date)
-            featured_df = fe.compute_features(raw_df)
+            local_fe = FeatureEngineer()
+            featured_df = local_fe.compute_features(raw_df)
             train_df, _, test_df = loader.train_val_test_split(featured_df)
 
             # Fit local feature scaler & regime detector on this asset's train split
-            local_fe = FeatureEngineer()
             local_fe.fit_scaler(train_df, save_path=MODELS_DIR / "_scan_scaler.pkl")
             local_reg = MarketRegimeDetector()
             local_reg.fit(train_df, save_path=MODELS_DIR / "_scan_regime.pkl")
