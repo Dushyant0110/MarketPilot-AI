@@ -112,3 +112,5 @@ See **[DEPLOYMENT.md](DEPLOYMENT.md)** for complete step-by-step guides to deplo
 - **Streamlit Community Cloud** (Free public URL from GitHub in ~2 minutes)
 - **Hugging Face Spaces** (Free 16 GB RAM Docker deployment via [`Dockerfile`](Dockerfile))
 - **Snowflake Free Trial** (30-day \$400 free credit native Snowsight hosting)
+- **[maarketpilot.streamlit.app]
+- 
