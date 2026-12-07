@@ -1115,12 +1115,13 @@ def main():
 
         with col_sim2:
             test_rm = RiskManager(risk_cfg)
+            sim_equity = sim_cash + (sim_shares * sim_price)
             decision = test_rm.validate_action(
                 proposed_action=sim_action_code,
                 current_price=sim_price,
                 cash=sim_cash,
                 shares=sim_shares,
-                peak_equity=initial_cap * 1.1,
+                peak_equity=sim_equity,
                 entry_price=sim_price * 0.96 if sim_shares > 0 else 0.0,
                 current_volatility=sim_vol,
                 regime_id=sim_regime_id,
