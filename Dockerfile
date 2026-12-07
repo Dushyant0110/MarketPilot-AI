@@ -22,4 +22,4 @@ RUN mkdir -p data/raw data/processed models artifacts
 # Default port 7860 works natively with Hugging Face Spaces (and can be overridden by $PORT)
 EXPOSE 7860
 
-CMD ["sh", "-c", "streamlit run dashboard/app.py --server.port=${PORT:-7860} --server.address=0.0.0.0 --server.headless=true"]
+CMD ["sh", "-c", "uvicorn web.server:app --host 0.0.0.0 --port ${PORT:-7860}"]
