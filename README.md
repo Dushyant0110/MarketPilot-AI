@@ -8,6 +8,10 @@
 
 An autonomous, multi-market quantitative trading platform powered by a **Multi-Model RL + ML Ensemble (`PPO`, `A2C`, `DQN`, `SAC`, `HistGBM`, `RandomForest`)**, **Unsupervised Market Regime Detection (`K-Means`)**, and an **Independent Risk Management Gatekeeper**.
 
+### 🌐 Live Deployments
+- **Streamlit Quant Terminal (8 Tabs, Candlesticks, Heatmaps, OrderGlow, Options)**: [https://maarketpilot.streamlit.app](https://maarketpilot.streamlit.app)
+- **Standalone FastAPI Web App (Live Signals, Scanner, Arena, Options API)**: [https://marketpilot-ai-4c37.onrender.com](https://marketpilot-ai-4c37.onrender.com)
+
 Supports **Indian Equities (NSE: NIFTY 50, Reliance, TCS, HDFC Bank, Infosys, ICICI Bank, Maruti, SBI)** in `₹ INR`, **US Equities (`SPY`, `AAPL`, `MSFT`, `NVDA`, `TSLA`)** in `$ USD`, and **Crypto (`BTC-USD`, `ETH-USD`)**.
 
 ---
