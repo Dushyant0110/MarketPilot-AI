@@ -396,6 +396,23 @@ def cached_load_models(symbol: str, start_date: str, end_date: str, _pipeline_da
     )
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def fetch_live_spot_price(symbol: str, fallback_price: float) -> tuple[float, str]:
+    """Fetches the latest live market price from Yahoo Finance with graceful fallback."""
+    try:
+        import yfinance as yf
+        hist = yf.download(symbol, period="5d", interval="1d", progress=False)
+        if hist is not None and not hist.empty:
+            if isinstance(hist.columns, pd.MultiIndex):
+                hist.columns = [c[0] for c in hist.columns]
+            live_p = float(hist["Close"].dropna().iloc[-1])
+            ts = str(hist.index[-1])[:10]
+            return live_p, f"LIVE ({ts})"
+    except Exception:
+        pass
+    return float(fallback_price), "CACHED"
+
+
 @st.cache_data(show_spinner=False)
 def compute_live_holdings_table(market_region: str, start_date: str, end_date: str):
     """Builds dynamic constituent holdings table using actual market prices & returns."""
@@ -1083,9 +1100,13 @@ def main():
 
         col_sim1, col_sim2 = st.columns([40, 60])
         with col_sim1:
+            if st.button("🔄 FETCH LIVE MARKET PRICE", key="btn_refresh_live_price"):
+                fetch_live_spot_price.clear()
+            live_spot, price_src = fetch_live_spot_price(primary_asset, float(test_df["Close"].iloc[-1]))
+            st.caption(f"Price Source ({primary_asset}): **{price_src}** — {curr}{live_spot:,.2f}")
             sim_action = st.radio("PROPOSED DIRECTION", ["BUY (Accumulate Long)", "SELL (Liquidate / Trim)", "HOLD (Maintain)"], index=0)
             sim_action_code = 1 if "BUY" in sim_action else (2 if "SELL" in sim_action else 0)
-            sim_price = st.number_input(f"CURRENT MARKET PRICE ({curr})", min_value=1.0, value=float(test_df["Close"].iloc[-1]), step=10.0)
+            sim_price = st.number_input(f"CURRENT MARKET PRICE ({curr})", min_value=1.0, value=float(round(live_spot, 2)), step=10.0)
             sim_cash = st.number_input(f"AVAILABLE CASH ({curr})", min_value=0.0, value=float(initial_cap * 0.65), step=5_000.0)
             sim_shares = st.number_input("CURRENT SHARES HELD", min_value=0.0, value=50.0, step=5.0)
             sim_vol = st.slider("SIMULATED VOLATILITY (ANNUAL %)", 5.0, 60.0, 18.0, 1.0) / 100.0
