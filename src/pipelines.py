@@ -162,15 +162,15 @@ def load_or_bootstrap_models(
     pipeline_data: Dict[str, Any],
     risk_config: Optional[RiskConfig] = None,
     models_dir: Path = MODELS_DIR,
-    quick_timesteps: int = 6_000,
+    quick_timesteps: int = 1_024,
 ) -> Dict[str, Any]:
     """Loads persisted multi-models from disk; auto-bootstraps fast if running on fresh cloud container."""
     zoo = MultiModelZoo()
     available = zoo.list_available_models(models_dir=models_dir)
     cfg = risk_config or RISK_CONFIG
 
-    # Ensure core ensemble models exist (PPO + A2C + DQN + HistGBM + RandomForest)
-    core_models = ["ppo", "a2c", "dqn", "hist_gbm", "random_forest"]
+    # Fast-boot core ensemble models if none exist yet (keeps Render/cloud boot < 5s)
+    core_models = ["ppo", "hist_gbm", "random_forest"]
     missing = [m for m in core_models if m not in available]
 
     if missing:
