@@ -14,17 +14,17 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 # Bright Fintech Website Theme Constants
-NB_BG = "#f8fafc"
-NB_CARD_BG = "#ffffff"
-NB_BORDER = "#e2e8f0"
+NB_BG = "#080c14"
+NB_CARD_BG = "#0f1524"
+NB_BORDER = "#1e293b"
 NB_LIME = "#059669"      # Emerald Green
 NB_YELLOW = "#d97706"    # Warm Amber
 NB_CYAN = "#2563eb"      # Royal Blue
 NB_RED = "#e11d48"       # Rose Crimson
 NB_PURPLE = "#7c3aed"    # Vivid Violet
 NB_ORANGE = "#ea580c"    # Tangerine
-NB_TEXT = "#f1f5f9"      # Deep Slate Ink
-NB_MUTED = "#475569"     # Slate 600
+NB_TEXT = "#121620"      # Deep Slate Ink
+NB_MUTED = "#8292ab"     # Slate 600
 
 
 def create_cumulative_performance_chart(
@@ -110,21 +110,21 @@ def create_cumulative_performance_chart(
         )
 
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=340,
         margin=dict(l=35, r=45, t=30, b=30),
         xaxis=dict(
             showgrid=True,
-            gridcolor="#e2e8f0",
+            gridcolor="#1e293b",
             gridwidth=1,
             zeroline=False,
             tickfont=dict(color=NB_MUTED, size=10, family="JetBrains Mono, monospace"),
         ),
         yaxis=dict(
             showgrid=True,
-            gridcolor="#e2e8f0",
+            gridcolor="#1e293b",
             gridwidth=1,
             zeroline=True,
             zerolinecolor="#334155",
@@ -213,13 +213,13 @@ def create_multi_model_equity_chart(
 
     fig.update_layout(
         title="MULTI-MODEL ARENA: OUT-OF-SAMPLE CUMULATIVE RETURN (%)",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=400,
         margin=dict(l=35, r=35, t=50, b=30),
-        xaxis=dict(showgrid=True, gridcolor="#e2e8f0"),
-        yaxis=dict(showgrid=True, gridcolor="#e2e8f0", ticksuffix="%"),
+        xaxis=dict(showgrid=True, gridcolor="#1e293b"),
+        yaxis=dict(showgrid=True, gridcolor="#1e293b", ticksuffix="%"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(family="JetBrains Mono, monospace", size=10)),
         hovermode="x unified",
     )
@@ -250,14 +250,14 @@ def create_asset_allocation_donut(
     )
 
     fig.add_annotation(
-        text=f"<span style='font-size:9px; color:{NB_MUTED}; font-weight:700; letter-spacing:1px; font-family:JetBrains Mono,monospace;'>NAV VALUATION</span><br><b style='font-size:17px; color:#0f172a; font-family:JetBrains Mono,monospace;'>{nav_display}</b>",
+        text=f"<span style='font-size:9px; color:{NB_MUTED}; font-weight:700; letter-spacing:1px; font-family:JetBrains Mono,monospace;'>NAV VALUATION</span><br><b style='font-size:17px; color:#e2e8f0; font-family:JetBrains Mono,monospace;'>{nav_display}</b>",
         x=0.5,
         y=0.5,
         showarrow=False,
     )
 
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=240,
@@ -352,7 +352,7 @@ def create_candlestick_chart(
     )
 
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=540,
@@ -397,7 +397,7 @@ def create_drawdown_chart(
 
     fig.update_layout(
         title="UNDERWATER PORTFOLIO DRAWDOWN PROFILE (%)",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=280,
@@ -440,7 +440,7 @@ def create_monte_carlo_stress_chart(
 
     fig.update_layout(
         title=f"MONTE CARLO STOCHASTIC STRESS TESTING ({num_simulations} PATHS)",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=340,
@@ -473,19 +473,19 @@ def create_correlation_matrix_chart(corr_df: Optional[pd.DataFrame] = None, titl
             z=corr_matrix,
             x=assets,
             y=assets,
-            colorscale=[[0.0, NB_RED], [0.5, "#e2e8f0"], [1.0, NB_LIME]],
+            colorscale=[[0.0, NB_RED], [0.5, "#1e293b"], [1.0, NB_LIME]],
             zmin=-0.5,
             zmax=1.0,
             text=np.round(corr_matrix, 2),
             texttemplate="%{text}",
-            textfont=dict(family="JetBrains Mono, monospace", size=11, color="#ffffff"),
+            textfont=dict(family="JetBrains Mono, monospace", size=11, color="#0f1524"),
             colorbar=dict(title="Corr", tickfont=dict(color=NB_MUTED, size=9)),
         )
     )
 
     fig.update_layout(
         title=title,
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=380,
@@ -512,7 +512,7 @@ def create_regime_distribution_chart(regime_labels: np.ndarray, regime_names: Di
         ]
     )
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=260,
@@ -552,11 +552,11 @@ def create_monthly_returns_heatmap(df: pd.DataFrame, title: str = "MONTHLY & YEA
             z=pivot.values,
             x=month_names,
             y=[str(y) for y in pivot.index],
-            colorscale=[[0.0, NB_RED], [0.5, "#f1f5f9"], [1.0, NB_LIME]],
+            colorscale=[[0.0, NB_RED], [0.5, "#121620"], [1.0, NB_LIME]],
             zmid=0.0,
             text=text_vals,
             texttemplate="%{text}",
-            textfont=dict(family="JetBrains Mono, monospace", size=11, color="#ffffff"),
+            textfont=dict(family="JetBrains Mono, monospace", size=11, color="#0f1524"),
             xgap=3,
             ygap=3,
             colorbar=dict(title="%", tickfont=dict(color=NB_MUTED, size=9)),
@@ -564,7 +564,7 @@ def create_monthly_returns_heatmap(df: pd.DataFrame, title: str = "MONTHLY & YEA
     )
     fig.update_layout(
         title=title,
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=310,
@@ -605,7 +605,7 @@ def create_orderglow_lob_chart(lob_df: pd.DataFrame, spot_price: float, currency
 
     fig.update_layout(
         title=f"ORDERGLOW: LIVE LOB LIQUIDITY DEPTH LADDER (SPOT: {currency}{spot_price:,.2f})",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=390,
@@ -636,7 +636,7 @@ def create_orderflow_cvd_chart(of_df: pd.DataFrame, currency: str = "$") -> go.F
     fig.add_trace(go.Scatter(x=x_idx, y=tail_df["vwap_upper"], mode="lines", line=dict(width=0), showlegend=False), row=1, col=1)
     fig.add_trace(go.Scatter(x=x_idx, y=tail_df["vwap_lower"], mode="lines", line=dict(width=0), fill="tonexty", fillcolor="rgba(0, 240, 255, 0.08)", name="VWAP ±1.5σ Band"), row=1, col=1)
     fig.add_trace(go.Scatter(x=x_idx, y=tail_df["vwap_20"], mode="lines", name="VWAP (20D)", line=dict(color=NB_YELLOW, width=1.8, dash="dash")), row=1, col=1)
-    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["Close"], mode="lines", name="Close Price", line=dict(color="#ffffff", width=2.2)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=x_idx, y=tail_df["Close"], mode="lines", name="Close Price", line=dict(color="#0f1524", width=2.2)), row=1, col=1)
 
     # CVD + Volume Delta Bars
     delta_colors = [NB_LIME if v >= 0 else NB_RED for v in tail_df["volume_delta"]]
@@ -644,7 +644,7 @@ def create_orderflow_cvd_chart(of_df: pd.DataFrame, currency: str = "$") -> go.F
     fig.add_trace(go.Scatter(x=x_idx, y=tail_df["cvd"], mode="lines", name="Cumulative Vol Delta (CVD)", line=dict(color=NB_CYAN, width=2.4)), row=2, col=1)
 
     fig.update_layout(
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=470,
@@ -658,14 +658,14 @@ def create_orderflow_cvd_chart(of_df: pd.DataFrame, currency: str = "$") -> go.F
 def create_option_greeks_heatmap(surface_df: pd.DataFrame, metric: str = "IV_Pct") -> go.Figure:
     """Renders Strike × Expiry (DTE) Heatmap for IV Surface or Greeks (Delta, Gamma, Theta, Vega)."""
     labels_map = {
-        "IV_Pct": ("IMPLIED VOLATILITY SURFACE (%)", [[0.0, "#f1f5f9"], [0.5, NB_CYAN], [1.0, NB_YELLOW]], ".1f"),
-        "Call_Delta": ("CALL DELTA (Δ) SURFACE", [[0.0, "#f1f5f9"], [0.5, NB_CYAN], [1.0, NB_LIME]], ".2f"),
-        "Put_Delta": ("PUT DELTA (Δ) SURFACE", [[0.0, NB_RED], [0.5, "#e2e8f0"], [1.0, "#f1f5f9"]], ".2f"),
-        "Gamma": ("GAMMA (Γ) CONVEXITY HEATMAP", [[0.0, "#f1f5f9"], [0.5, NB_PURPLE], [1.0, NB_LIME]], ".4f"),
-        "Theta": ("THETA (Θ) DAILY TIME DECAY", [[0.0, NB_RED], [0.5, "#e2e8f0"], [1.0, "#f1f5f9"]], ".2f"),
-        "Vega": ("VEGA (𝒱) VOLATILITY SENSITIVITY", [[0.0, "#f1f5f9"], [0.5, NB_YELLOW], [1.0, NB_LIME]], ".2f"),
+        "IV_Pct": ("IMPLIED VOLATILITY SURFACE (%)", [[0.0, "#121620"], [0.5, NB_CYAN], [1.0, NB_YELLOW]], ".1f"),
+        "Call_Delta": ("CALL DELTA (Δ) SURFACE", [[0.0, "#121620"], [0.5, NB_CYAN], [1.0, NB_LIME]], ".2f"),
+        "Put_Delta": ("PUT DELTA (Δ) SURFACE", [[0.0, NB_RED], [0.5, "#1e293b"], [1.0, "#121620"]], ".2f"),
+        "Gamma": ("GAMMA (Γ) CONVEXITY HEATMAP", [[0.0, "#121620"], [0.5, NB_PURPLE], [1.0, NB_LIME]], ".4f"),
+        "Theta": ("THETA (Θ) DAILY TIME DECAY", [[0.0, NB_RED], [0.5, "#1e293b"], [1.0, "#121620"]], ".2f"),
+        "Vega": ("VEGA (𝒱) VOLATILITY SENSITIVITY", [[0.0, "#121620"], [0.5, NB_YELLOW], [1.0, NB_LIME]], ".2f"),
     }
-    title, cscale, fmt = labels_map.get(metric, (metric, [[0.0, "#f1f5f9"], [1.0, NB_LIME]], ".2f"))
+    title, cscale, fmt = labels_map.get(metric, (metric, [[0.0, "#121620"], [1.0, NB_LIME]], ".2f"))
 
     pivot = surface_df.pivot(index="Strike", columns="DTE", values=metric).sort_index(ascending=False)
     text_vals = [[f"{v:{fmt}}" for v in row] for row in pivot.values]
@@ -678,14 +678,14 @@ def create_option_greeks_heatmap(surface_df: pd.DataFrame, metric: str = "IV_Pct
             colorscale=cscale,
             text=text_vals,
             texttemplate="%{text}",
-            textfont=dict(family="JetBrains Mono, monospace", size=10.5, color="#ffffff"),
+            textfont=dict(family="JetBrains Mono, monospace", size=10.5, color="#0f1524"),
             xgap=2,
             ygap=2,
         )
     )
     fig.update_layout(
         title=title,
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=420,
@@ -712,7 +712,7 @@ def create_gamma_exposure_chart(gex_df: pd.DataFrame, spot_price: float, currenc
     )
     fig.update_layout(
         title=f"DEALER GAMMA EXPOSURE (GEX) PROFILE (SPOT: {currency}{spot_price:,.2f})",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=310,
@@ -739,10 +739,10 @@ def create_volatility_smile_chart(surface_df: pd.DataFrame, spot_price: float, c
                 marker=dict(size=6),
             )
         )
-    fig.add_vline(x=spot_price, line_dash="dash", line_color="#ffffff", annotation_text=f"SPOT {currency}{spot_price:,.0f}")
+    fig.add_vline(x=spot_price, line_dash="dash", line_color="#0f1524", annotation_text=f"SPOT {currency}{spot_price:,.0f}")
     fig.update_layout(
         title="IMPLIED VOLATILITY SKEW / SMILE TERM STRUCTURE",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=310,
@@ -760,12 +760,12 @@ def create_option_payoff_chart(payoff_data: Dict[str, Any], spot_price: float, c
     x = payoff_data["spot_range"]
     fig.add_trace(go.Scatter(x=x, y=payoff_data["expiry_pnl"], mode="lines", name="At Expiration Payoff", line=dict(color=NB_LIME, width=3.0), fill="tozeroy", fillcolor="rgba(0, 255, 102, 0.06)"))
     fig.add_trace(go.Scatter(x=x, y=payoff_data["t0_pnl"], mode="lines", name="T+0 Theoretical BSM Curve", line=dict(color=NB_CYAN, width=2.2, dash="dash")))
-    fig.add_hline(y=0, line_color="#475569", line_width=1.5)
+    fig.add_hline(y=0, line_color="#8292ab", line_width=1.5)
     fig.add_vline(x=spot_price, line_dash="dot", line_color=NB_YELLOW, annotation_text=f"SPOT {currency}{spot_price:,.0f}")
 
     fig.update_layout(
         title=f"OPTION STRATEGY PAYOFF: {payoff_data['strategy'].upper()}",
-        template="plotly_white",
+        template="plotly_dark",
         paper_bgcolor=NB_CARD_BG,
         plot_bgcolor=NB_CARD_BG,
         height=340,

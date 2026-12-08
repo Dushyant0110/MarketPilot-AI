@@ -117,8 +117,8 @@ st.markdown("""
 
     html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
-        background-color: #faf8f5 !important;
-        color: #18181b;
+        background-color: #080c14 !important;
+        color: #1e293b;
     }
 
     .main .block-container {
@@ -127,8 +127,8 @@ st.markdown("""
     }
 
     .nb-card {
-        background: #ffffff;
-        border: 1px solid #e7e5e4;
+        background: #0f1524;
+        border: 1px solid #1e293b;
         box-shadow: 0 6px 20px rgba(24, 24, 27, 0.04);
         border-radius: 16px;
         padding: 20px 24px;
@@ -136,8 +136,8 @@ st.markdown("""
     }
 
     .nb-hero {
-        background: linear-gradient(135deg, #ffffff 0%, #fff7ed 55%, #ecfdf5 100%);
-        border: 1.5px solid #fed7aa;
+        background: linear-gradient(135deg, #0f1524 0%, #11192e 55%, #0c1a1e 100%);
+        border: 1.5px solid #f59e0b;
         box-shadow: 0 12px 32px rgba(234, 88, 12, 0.08);
         border-radius: 20px;
         padding: 26px 30px;
@@ -167,7 +167,7 @@ st.markdown("""
         font-size: 38px;
         font-weight: 800;
         letter-spacing: -1px;
-        color: #0f172a;
+        color: #1e293b;
     }
     .nb-hero-label {
         font-size: 12px;
@@ -204,7 +204,7 @@ st.markdown("""
     }
     .nb-pill-black {
         background: #f1f5f9;
-        color: #0f172a;
+        color: #1e293b;
         border: 1px solid #334155;
         border-radius: 8px;
         font-family: 'JetBrains Mono', monospace;
@@ -218,18 +218,18 @@ st.markdown("""
         align-items: center;
         margin-top: 14px;
         padding-top: 10px;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid #1e293b;
         font-size: 12px;
         color: #475569;
         font-family: 'JetBrains Mono', monospace;
         flex-wrap: wrap;
         gap: 8px;
     }
-    .nb-hero-sub b { color: #0f172a; }
+    .nb-hero-sub b { color: #1e293b; }
 
     .nb-kpi {
-        background: #ffffff;
-        border: 1.5px solid #e2e8f0;
+        background: #0f1524;
+        border: 1.5px solid #1e293b;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
         border-radius: 10px;
         padding: 16px 20px;
@@ -254,7 +254,7 @@ st.markdown("""
         font-family: 'Plus Jakarta Sans', sans-serif;
         font-size: 25px;
         font-weight: 800;
-        color: #0f172a;
+        color: #1e293b;
     }
     .nb-badge-small-green {
         background: #dcfce7;
@@ -291,15 +291,15 @@ st.markdown("""
         letter-spacing: 0.8px;
         text-transform: uppercase;
         color: #475569;
-        border-bottom: 2px solid #e2e8f0;
+        border-bottom: 2px solid #1e293b;
         font-family: 'JetBrains Mono', monospace;
     }
     .nb-table td {
         padding: 10px 10px;
         border-bottom: 1px solid #f1f5f9;
-        color: #e2e8f0;
+        color: #1e293b;
     }
-    .nb-table tr:hover { background-color: #f8fafc; }
+    .nb-table tr:hover { background-color: #080c14; }
     .nb-ticker-tag {
         background: #eff6ff;
         color: #1d4ed8;
@@ -323,7 +323,7 @@ st.markdown("""
         flex-grow: 1;
         height: 10px;
         background: #f1f5f9;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #1e293b;
         border-radius: 6px;
         margin: 0 12px;
         overflow: hidden;
@@ -355,7 +355,7 @@ st.markdown("""
 
     div.stButton > button {
         background: #2563eb !important;
-        color: #ffffff !important;
+        color: #0f1524 !important;
         font-family: 'Plus Jakarta Sans', sans-serif !important;
         font-weight: 700 !important;
         font-size: 13px !important;
@@ -660,7 +660,7 @@ def main():
         with col_mid1:
             st.markdown(f"""
             <div class="nb-card" style="margin-bottom:0px;">
-                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#0f172a;">
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#1e293b;">
                     // CUMULATIVE PERFORMANCE: {primary_asset} ({active_model_name} VS BENCHMARKS)
                 </div>
                 <div style="font-size:11px; color:#64748b;">Strictly Out-of-Sample Chronological Test Evaluation</div>
@@ -679,7 +679,7 @@ def main():
         with col_mid2:
             st.markdown("""
             <div class="nb-card" style="margin-bottom:0px;">
-                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#0f172a;">// INTERACTIVE STRATEGIC ASSET ALLOCATION (SAA)</div>
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#1e293b;">// INTERACTIVE STRATEGIC ASSET ALLOCATION (SAA)</div>
                 <div style="font-size:11px; color:#64748b;">Customize Tactical Weights & Observe Live Drift Against Target</div>
             </div>
             """, unsafe_allow_html=True)
@@ -729,7 +729,7 @@ def main():
                     <thead><tr><th>ASSET CLASS</th><th style="text-align:right;">ACTUAL</th><th style="text-align:right;">TARGET</th><th style="text-align:right;">DRIFT</th></tr></thead>
                     <tbody>{rows_html}</tbody>
                 </table>
-                <div style="background:#f8fafc; border:2px solid {band_clr}; box-shadow:2px 2px 0px {band_clr}; color:{band_clr}; padding:4px 8px; font-size:10px; font-weight:900; font-family:JetBrains Mono,monospace; text-align:center; margin-top:8px;">
+                <div style="background:#080c14; border:2px solid {band_clr}; box-shadow:2px 2px 0px {band_clr}; color:{band_clr}; padding:4px 8px; font-size:10px; font-weight:900; font-family:JetBrains Mono,monospace; text-align:center; margin-top:8px;">
                     {band_status}
                 </div>
                 """, unsafe_allow_html=True)
@@ -756,7 +756,7 @@ def main():
             <div class="nb-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <div>
-                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#0f172a;">// {meta['market']} CONSTITUENT HOLDINGS & 1-YR PERFORMANCE</div>
+                        <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#1e293b;">// {meta['market']} CONSTITUENT HOLDINGS & 1-YR PERFORMANCE</div>
                         <div style="font-size:11px; color:#64748b;">Live Historical Close, Annualized Risk, and Return Attribution</div>
                     </div>
                     <span style="background:#d97706; color:#000000; font-family:JetBrains Mono,monospace; font-size:10px; font-weight:900; padding:2px 6px;">{len(holdings_rows)} CONSTITUENTS</span>
@@ -771,7 +771,7 @@ def main():
         with col_bot2:
             st.markdown(f"""
             <div class="nb-card">
-                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#0f172a;">// FACTOR RISK & STRESS TEST MATRIX</div>
+                <div style="font-family:JetBrains Mono,monospace; font-size:12px; font-weight:800; color:#1e293b;">// FACTOR RISK & STRESS TEST MATRIX</div>
                 <div style="font-size:11px; color:#64748b; margin-bottom:12px;">Barra Factor Loadings & Macro Stress Scenarios</div>
 
                 <div class="nb-factor-row"><span style="width:75px; color:#64748b;">Quality</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:82%; background:#d97706;"></div></div><span style="width:50px; text-align:right; color:#d97706; font-weight:800;">+0.82</span></div>
@@ -780,13 +780,13 @@ def main():
                 <div class="nb-factor-row"><span style="width:75px; color:#64748b;">Low Vol</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:52%; background:#059669;"></div></div><span style="width:50px; text-align:right; color:#059669; font-weight:800;">+0.52</span></div>
                 <div class="nb-factor-row"><span style="width:75px; color:#64748b;">Value</span><div class="nb-factor-bar-bg"><div class="nb-factor-fill" style="width:41%; background:#2563eb;"></div></div><span style="width:50px; text-align:right; color:#2563eb; font-weight:800;">+0.41</span></div>
 
-                <div style="border-top:2px dashed #e2e8f0; padding-top:10px; margin-top:10px;">
+                <div style="border-top:2px dashed #1e293b; padding-top:10px; margin-top:10px;">
                     <div style="font-size:10px; font-weight:800; color:#64748b; font-family:JetBrains Mono,monospace; margin-bottom:6px;">// MACRO SCENARIO STRESS CHECKS</div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #e2e8f0; font-size:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #1e293b; font-size:12px;">
                         <div>Rates +100bps Shift <span style="font-size:11px; color:#e11d48;">(-1.82%)</span></div>
                         <span class="nb-pass-tag">PASSED</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #e2e8f0; font-size:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid #1e293b; font-size:12px;">
                         <div>Equity Crash (-15%) <span style="font-size:11px; color:#e11d48;">(-3.48% Hedged)</span></div>
                         <span class="nb-pass-tag">PASSED</span>
                     </div>
@@ -958,9 +958,9 @@ def main():
             g1, g2 = st.columns(2)
             with g1:
                 st.markdown(f"""
-                <div style="background:#ffffff; border:2px solid #059669; box-shadow:4px 4px 0px #059669; padding:14px; border-radius:4px;">
+                <div style="background:#0f1524; border:2px solid #059669; box-shadow:4px 4px 0px #059669; padding:14px; border-radius:4px;">
                     <div style="font-family:JetBrains Mono,monospace; font-size:11px; color:#059669; font-weight:800;">CALL OPTION THEORETICAL VALUE</div>
-                    <div style="font-family:JetBrains Mono,monospace; font-size:28px; font-weight:900; color:#0f172a; margin:4px 0;">{curr}{call_res['price']:,.2f}</div>
+                    <div style="font-family:JetBrains Mono,monospace; font-size:28px; font-weight:900; color:#1e293b; margin:4px 0;">{curr}{call_res['price']:,.2f}</div>
                     <div style="font-size:11px; color:#64748b; font-family:monospace; margin-bottom:10px;">Intrinsic: {curr}{call_res['intrinsic']:,.2f} | Time Value: {curr}{call_res['time_value']:,.2f}</div>
                     <table class="nb-table">
                         <tr><td>Delta (Δ)</td><td style="text-align:right; color:#059669; font-weight:800;">{call_res['delta']:+.4f}</td><td>Gamma (Γ)</td><td style="text-align:right;">{call_res['gamma']:.5f}</td></tr>
@@ -973,9 +973,9 @@ def main():
 
             with g2:
                 st.markdown(f"""
-                <div style="background:#ffffff; border:2px solid #e11d48; box-shadow:4px 4px 0px #e11d48; padding:14px; border-radius:4px;">
+                <div style="background:#0f1524; border:2px solid #e11d48; box-shadow:4px 4px 0px #e11d48; padding:14px; border-radius:4px;">
                     <div style="font-family:JetBrains Mono,monospace; font-size:11px; color:#e11d48; font-weight:800;">PUT OPTION THEORETICAL VALUE</div>
-                    <div style="font-family:JetBrains Mono,monospace; font-size:28px; font-weight:900; color:#0f172a; margin:4px 0;">{curr}{put_res['price']:,.2f}</div>
+                    <div style="font-family:JetBrains Mono,monospace; font-size:28px; font-weight:900; color:#1e293b; margin:4px 0;">{curr}{put_res['price']:,.2f}</div>
                     <div style="font-size:11px; color:#64748b; font-family:monospace; margin-bottom:10px;">Intrinsic: {curr}{put_res['intrinsic']:,.2f} | Time Value: {curr}{put_res['time_value']:,.2f}</div>
                     <table class="nb-table">
                         <tr><td>Delta (Δ)</td><td style="text-align:right; color:#e11d48; font-weight:800;">{put_res['delta']:+.4f}</td><td>Gamma (Γ)</td><td style="text-align:right;">{put_res['gamma']:.5f}</td></tr>
@@ -1029,7 +1029,7 @@ def main():
             st.markdown(f"""
             <div class="nb-card" style="font-family:JetBrains Mono,monospace; font-size:11.5px;">
                 <div style="color:#d97706; font-weight:800; margin-bottom:6px;">STRUCTURE LEGS</div>
-                <div style="color:#e2e8f0; margin-bottom:10px;">{legs_txt}</div>
+                <div style="color:#1e293b; margin-bottom:10px;">{legs_txt}</div>
                 <table class="nb-table">
                     <tr><td>Net Entry Cost:</td><td style="text-align:right;">{curr}{payoff_data['net_debit']:+,.2f}</td></tr>
                     <tr><td>Max Profit:</td><td style="text-align:right; color:#059669;">{curr}{payoff_data['max_profit']:+,.2f}</td></tr>
@@ -1130,18 +1130,18 @@ def main():
             act_color = "#059669" if decision["action"] == 1 else ("#e11d48" if decision["action"] == 2 else "#d97706")
 
             st.markdown(f"""
-            <div style="background:#ffffff; border:2px solid {act_color}; box-shadow:4px 4px 0px {act_color}; padding:18px; border-radius:4px;">
+            <div style="background:#0f1524; border:2px solid {act_color}; box-shadow:4px 4px 0px {act_color}; padding:18px; border-radius:4px;">
                 <div style="font-family:JetBrains Mono,monospace; font-size:11px; color:#64748b;">FINAL APPROVED ACTION</div>
                 <div style="font-family:JetBrains Mono,monospace; font-size:24px; font-weight:900; color:{act_color}; margin:4px 0 10px 0;">
                     {action_names[decision['action']]}
                 </div>
                 <table class="nb-table">
-                    <tr><td>Target Shares Approved:</td><td style="font-family:monospace; font-weight:bold; color:#0f172a;">{decision['target_shares']:.2f} units</td></tr>
-                    <tr><td>Effective Execution Price:</td><td style="font-family:monospace; font-weight:bold; color:#0f172a;">{curr}{decision['execution_price']:,.2f}</td></tr>
+                    <tr><td>Target Shares Approved:</td><td style="font-family:monospace; font-weight:bold; color:#1e293b;">{decision['target_shares']:.2f} units</td></tr>
+                    <tr><td>Effective Execution Price:</td><td style="font-family:monospace; font-weight:bold; color:#1e293b;">{curr}{decision['execution_price']:,.2f}</td></tr>
                     <tr><td>Estimated Slippage Impact:</td><td style="font-family:monospace; color:#2563eb;">{curr}{decision['slippage']:.4f} / unit</td></tr>
                     <tr><td>Broker + Regulatory Fee:</td><td style="font-family:monospace; color:#d97706;">{curr}{decision['fee']:,.2f}</td></tr>
                 </table>
-                <div style="margin-top:12px; background:#f8fafc; border:1px solid #334155; padding:8px 12px; font-family:JetBrains Mono,monospace; font-size:11px; color:#334155;">
+                <div style="margin-top:12px; background:#080c14; border:1px solid #334155; padding:8px 12px; font-family:JetBrains Mono,monospace; font-size:11px; color:#334155;">
                     <b style="color:#2563eb;">GATEKEEPER RATIONALE:</b><br>{decision['reason']}
                 </div>
             </div>
