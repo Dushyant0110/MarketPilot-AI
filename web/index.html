@@ -3,62 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Market Pilot — Autonomous Multi-Market Quant Platform</title>
+  <title>Market Pilot — Autonomous Multi-Market Quant Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #faf8f5; color: #18181b; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #080c14; color: #e2e8f0; }
     h1, h2, h3, .font-display { font-family: 'Outfit', sans-serif; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
-    .card { background: #ffffff; border: 1px solid #e7e5e4; border-radius: 18px; box-shadow: 0 8px 24px rgba(24,24,27,0.04); }
+    .card { background: #0f1524; border: 1px solid #1e293b; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
   </style>
 </head>
 <body class="min-h-screen">
 
   <!-- Top Navigation Bar -->
-  <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-stone-200">
+  <nav class="sticky top-0 z-30 bg-[#0b101b]/95 backdrop-blur border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center font-display font-extrabold text-lg shadow-sm">M</div>
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-display font-extrabold text-lg shadow-sm">M</div>
         <div>
-          <div class="font-display font-extrabold text-xl tracking-tight text-zinc-900">Market Pilot</div>
-          <div class="text-xs text-zinc-500 font-medium">Autonomous Multi-Market Quant Web Platform</div>
+          <div class="font-display font-extrabold text-xl tracking-tight text-white">Market Pilot</div>
+          <div class="text-xs text-slate-400 font-medium">Autonomous Multi-Market Quant Web Platform</div>
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="showSection('sec-live')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-orange-600 text-white">Live Signals</button>
-        <button onclick="showSection('sec-scanner')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-100 text-zinc-700 hover:bg-stone-200">Market Scanner</button>
-        <button onclick="showSection('sec-backtest')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-100 text-zinc-700 hover:bg-stone-200">Multi-Model Arena</button>
-        <button onclick="showSection('sec-options')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-stone-100 text-zinc-700 hover:bg-stone-200">Options & Greeks</button>
+        <button onclick="showSection('sec-live')" id="nav-sec-live" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-amber-500 text-slate-950">Live Signals</button>
+        <button onclick="showSection('sec-scanner')" id="nav-sec-scanner" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Market Scanner</button>
+        <button onclick="showSection('sec-backtest')" id="nav-sec-backtest" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Multi-Model Arena</button>
+        <button onclick="showSection('sec-options')" id="nav-sec-options" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Options & Greeks</button>
       </div>
     </div>
   </nav>
 
-  <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-6">
 
     <!-- Hero Section -->
-    <section class="card p-8 bg-gradient-to-br from-white via-orange-50/60 to-emerald-50/50 border-orange-200">
-      <div class="inline-block px-3 py-1 rounded-full bg-orange-100 text-orange-700 font-mono text-xs font-bold mb-3">
+    <section class="card p-7 bg-gradient-to-br from-[#0f1524] via-[#11192e] to-[#0c1a1e] border-amber-500/30">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono text-xs font-bold mb-3">
         INDIA (NSE) • US EQUITIES • CRYPTO • BLACK-SCHOLES • RISK GATEKEEPER
       </div>
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-zinc-900 tracking-tight mb-2">
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
         Institutional AI Trading, Risk Governance & Derivatives Analytics
       </h1>
-      <p class="text-zinc-600 max-w-3xl text-sm sm:text-base">
+      <p class="text-slate-400 max-w-3xl text-sm sm:text-base">
         Powered by PPO, A2C, DQN, SAC, HistGradientBoosting, RandomForest, and K-Means Market Regime Detection with an independent 15% drawdown circuit breaker.
       </p>
     </section>
 
-    <!-- SECTION 1: LIVE SIGNAL -->
+    <!-- SECTION 1: LIVE SIGNAL + CANDLESTICK CHART -->
     <section id="sec-live" class="space-y-6">
       <div class="card p-6">
         <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div>
-            <h2 class="text-xl font-bold text-zinc-900">Live Market Signal (BUY / SELL / HOLD)</h2>
-            <p class="text-xs text-zinc-500">Fetches real-time market bars from Yahoo Finance and validates through the Risk Gatekeeper.</p>
+            <h2 class="text-xl font-bold text-white">Live Market Signal (BUY / SELL / HOLD)</h2>
+            <p class="text-xs text-slate-400">Fetches real-time market bars from Yahoo Finance and validates through the Risk Gatekeeper.</p>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <select id="live-symbol" class="px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold bg-white">
+            <select id="live-symbol" class="px-3 py-2 rounded-xl border border-slate-700 text-sm font-semibold bg-slate-900 text-white">
               <option value="^NSEI">^NSEI (NIFTY 50)</option>
               <option value="RELIANCE.NS">RELIANCE.NS</option>
               <option value="TCS.NS">TCS.NS</option>
@@ -68,7 +69,7 @@
               <option value="NVDA">NVDA</option>
               <option value="BTC-USD">BTC-USD</option>
             </select>
-            <select id="live-model" class="px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold bg-white">
+            <select id="live-model" class="px-3 py-2 rounded-xl border border-slate-700 text-sm font-semibold bg-slate-900 text-white">
               <option value="ENSEMBLE">ENSEMBLE</option>
               <option value="PPO">PPO</option>
               <option value="A2C">A2C</option>
@@ -76,37 +77,39 @@
               <option value="HIST_GBM">HIST_GBM</option>
               <option value="RANDOM_FOREST">RANDOM_FOREST</option>
             </select>
-            <button onclick="fetchLiveSignal()" class="px-5 py-2.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold shadow-sm transition">
+            <button onclick="fetchLiveSignal()" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold shadow-sm transition">
               Fetch Live Signal
             </button>
           </div>
         </div>
 
-        <div id="live-output" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="p-4 rounded-xl bg-stone-50 border border-stone-200">
-            <div class="text-xs font-mono text-zinc-500">FINAL SIGNAL</div>
-            <div id="out-signal" class="text-2xl font-extrabold text-emerald-700 mt-1">Loading...</div>
-            <div id="out-proposed" class="text-xs text-zinc-500 mt-1">Proposed: —</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <div class="text-xs font-mono text-slate-400">FINAL SIGNAL</div>
+            <div id="out-signal" class="text-2xl font-extrabold text-emerald-400 mt-1">Fetching...</div>
+            <div id="out-proposed" class="text-xs text-slate-400 mt-1">Proposed: —</div>
           </div>
-          <div class="p-4 rounded-xl bg-stone-50 border border-stone-200">
-            <div class="text-xs font-mono text-zinc-500">LIVE PRICE</div>
-            <div id="out-price" class="text-2xl font-extrabold text-zinc-900 mt-1">—</div>
-            <div id="out-ts" class="text-xs text-zinc-500 mt-1">—</div>
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <div class="text-xs font-mono text-slate-400">LIVE PRICE</div>
+            <div id="out-price" class="text-2xl font-extrabold text-white mt-1">—</div>
+            <div id="out-ts" class="text-xs text-slate-400 mt-1">—</div>
           </div>
-          <div class="p-4 rounded-xl bg-stone-50 border border-stone-200">
-            <div class="text-xs font-mono text-zinc-500">MARKET REGIME & RSI</div>
-            <div id="out-regime" class="text-lg font-bold text-zinc-900 mt-1">—</div>
-            <div id="out-rsi" class="text-xs text-zinc-500 mt-1">RSI: —</div>
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <div class="text-xs font-mono text-slate-400">MARKET REGIME & RSI</div>
+            <div id="out-regime" class="text-lg font-bold text-cyan-400 mt-1">—</div>
+            <div id="out-rsi" class="text-xs text-slate-400 mt-1">RSI: —</div>
           </div>
-          <div class="p-4 rounded-xl bg-stone-50 border border-stone-200">
-            <div class="text-xs font-mono text-zinc-500">APPROVED SHARES & SL/TP</div>
-            <div id="out-shares" class="text-2xl font-extrabold text-orange-600 mt-1">—</div>
-            <div id="out-sltp" class="text-xs text-zinc-500 mt-1">SL / TP: —</div>
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+            <div class="text-xs font-mono text-slate-400">APPROVED SHARES & SL/TP</div>
+            <div id="out-shares" class="text-2xl font-extrabold text-amber-400 mt-1">—</div>
+            <div id="out-sltp" class="text-xs text-slate-400 mt-1">SL / TP: —</div>
           </div>
         </div>
-        <div id="out-reason" class="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-xs">
-          Initializing live signal...
+        <div id="out-reason" class="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono text-xs">
+          Fetching live market data & running AI Ensemble...
         </div>
+
+        <div id="live-chart" class="mt-6 w-full h-[380px]"></div>
       </div>
     </section>
 
@@ -115,79 +118,105 @@
       <div class="card p-6">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
-            <h2 class="text-xl font-bold text-zinc-900">Multi-Asset Live Market Scanner</h2>
-            <p class="text-xs text-zinc-500">Scans constituents for latest BUY / SELL / HOLD signals and regimes.</p>
+            <h2 class="text-xl font-bold text-white">Multi-Asset Live Market Scanner</h2>
+            <p class="text-xs text-slate-400">Scans constituents for latest BUY / SELL / HOLD signals and regimes.</p>
           </div>
           <div class="flex items-center gap-3">
-            <select id="scan-market" class="px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold bg-white">
+            <select id="scan-market" class="px-3 py-2 rounded-xl border border-slate-700 text-sm font-semibold bg-slate-900 text-white">
               <option value="INDIA">INDIA (NSE)</option>
               <option value="US">US EQUITIES</option>
               <option value="CRYPTO">CRYPTO</option>
             </select>
-            <button onclick="runScanner()" class="px-5 py-2.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold">Scan Now</button>
+            <button onclick="runScanner()" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold">Scan Now</button>
           </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left" id="scanner-table">
-            <thead class="bg-stone-100 text-xs font-mono uppercase text-zinc-600">
+            <thead class="bg-slate-900 text-xs font-mono uppercase text-slate-400 border-b border-slate-800">
               <tr><th class="p-3">Symbol</th><th class="p-3">Last Close</th><th class="p-3">1D Change</th><th class="p-3">RSI (14)</th><th class="p-3">Annual Vol</th><th class="p-3">Regime</th><th class="p-3">AI Signal</th></tr>
             </thead>
-            <tbody id="scanner-body" class="divide-y divide-stone-100"></tbody>
+            <tbody id="scanner-body" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: MULTI-MODEL ARENA -->
+    <!-- SECTION 3: MULTI-MODEL ARENA + EQUITY CHART -->
     <section id="sec-backtest" class="hidden space-y-6">
       <div class="card p-6">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
-            <h2 class="text-xl font-bold text-zinc-900">Out-of-Sample Multi-Model Scorecard</h2>
-            <p class="text-xs text-zinc-500">Evaluates PPO, A2C, DQN, SAC, HistGBM, RandomForest & Ensemble vs Buy & Hold.</p>
+            <h2 class="text-xl font-bold text-white">Out-of-Sample Multi-Model Scorecard</h2>
+            <p class="text-xs text-slate-400">Evaluates PPO, A2C, DQN, SAC, HistGBM, RandomForest & Ensemble vs Buy & Hold.</p>
           </div>
           <div class="flex items-center gap-3">
-            <select id="bt-symbol" class="px-3 py-2 rounded-xl border border-stone-300 text-sm font-semibold bg-white">
+            <select id="bt-symbol" class="px-3 py-2 rounded-xl border border-slate-700 text-sm font-semibold bg-slate-900 text-white">
               <option value="^NSEI">^NSEI (NIFTY 50)</option>
               <option value="SPY">SPY (S&P 500)</option>
               <option value="RELIANCE.NS">RELIANCE.NS</option>
             </select>
-            <button onclick="runBacktest()" class="px-5 py-2.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold">Run Benchmark</button>
+            <button onclick="runBacktest()" class="px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold">Run Benchmark</button>
           </div>
         </div>
+        <div id="bt-chart" class="w-full h-[340px] mb-6"></div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs sm:text-sm text-left font-mono" id="bt-table">
-            <thead id="bt-head" class="bg-stone-100 uppercase text-zinc-600"></thead>
-            <tbody id="bt-body" class="divide-y divide-stone-100"></tbody>
+            <thead id="bt-head" class="bg-slate-900 uppercase text-slate-400 border-b border-slate-800"></thead>
+            <tbody id="bt-body" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 4: OPTIONS THEORY & GREEKS -->
+    <!-- SECTION 4: OPTIONS THEORY & GREEKS + PAYOFF CHART -->
     <section id="sec-options" class="hidden space-y-6">
       <div class="card p-6">
-        <h2 class="text-xl font-bold text-zinc-900 mb-1">Black-Scholes Option Theory & Greeks</h2>
-        <p class="text-xs text-zinc-500 mb-5">Analytical Call/Put pricing, 1st & 2nd-order Greeks, and Strategy Payoff metrics.</p>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
-          <div><label class="text-xs font-bold text-zinc-600">Spot (S)</label><input id="opt-s" type="number" value="24000" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm"></div>
-          <div><label class="text-xs font-bold text-zinc-600">Strike (K)</label><input id="opt-k" type="number" value="24000" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm"></div>
-          <div><label class="text-xs font-bold text-zinc-600">DTE (Days)</label><input id="opt-dte" type="number" value="30" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm"></div>
-          <div><label class="text-xs font-bold text-zinc-600">IV (%)</label><input id="opt-iv" type="number" value="16" class="w-full mt-1 px-3 py-2 rounded-xl border border-stone-300 text-sm"></div>
-          <div class="flex items-end"><button onclick="calcOptions()" class="w-full py-2.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold">Calculate</button></div>
+        <h2 class="text-xl font-bold text-white mb-1">Black-Scholes Option Theory, Greeks & Payoff</h2>
+        <p class="text-xs text-slate-400 mb-5">Analytical Call/Put pricing, 1st & 2nd-order Greeks, and Strategy Payoff curve.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-5">
+          <div><label class="text-xs font-bold text-slate-400">Spot (S)</label><input id="opt-s" type="number" value="24000" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm"></div>
+          <div><label class="text-xs font-bold text-slate-400">Strike (K)</label><input id="opt-k" type="number" value="24000" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm"></div>
+          <div><label class="text-xs font-bold text-slate-400">DTE (Days)</label><input id="opt-dte" type="number" value="30" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm"></div>
+          <div><label class="text-xs font-bold text-slate-400">IV (%)</label><input id="opt-iv" type="number" value="16" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm"></div>
+          <div>
+            <label class="text-xs font-bold text-slate-400">Strategy</label>
+            <select id="opt-strat" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-white text-sm">
+              <option value="Iron Condor">Iron Condor</option>
+              <option value="Long Straddle">Long Straddle</option>
+              <option value="Bull Call Spread">Bull Call Spread</option>
+              <option value="Long Call">Long Call</option>
+            </select>
+          </div>
+          <div class="flex items-end"><button onclick="calcOptions()" class="w-full py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold">Calculate</button></div>
         </div>
-        <div id="opt-results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="opt-results" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+        <div id="opt-chart" class="w-full h-[340px]"></div>
       </div>
     </section>
 
   </main>
 
   <script>
+    const DARK_LAYOUT = {
+      paper_bgcolor: '#0f1524',
+      plot_bgcolor: '#0f1524',
+      font: { color: '#cbd5e1', family: 'JetBrains Mono, monospace', size: 11 },
+      xaxis: { gridcolor: '#1e293b', zerolinecolor: '#334155' },
+      yaxis: { gridcolor: '#1e293b', zerolinecolor: '#334155' },
+      margin: { l: 45, r: 25, t: 35, b: 35 },
+      legend: { orientation: 'h', y: 1.12 }
+    };
+
     function showSection(id) {
       ['sec-live', 'sec-scanner', 'sec-backtest', 'sec-options'].forEach(s => {
         document.getElementById(s).classList.add('hidden');
+        const btn = document.getElementById('nav-' + s);
+        if (btn) btn.className = 'nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
       });
       document.getElementById(id).classList.remove('hidden');
+      const activeBtn = document.getElementById('nav-' + id);
+      if (activeBtn) activeBtn.className = 'nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-amber-500 text-slate-950';
+
       if (id === 'sec-scanner' && !document.getElementById('scanner-body').innerHTML) runScanner();
       if (id === 'sec-backtest' && !document.getElementById('bt-body').innerHTML) runBacktest();
       if (id === 'sec-options' && !document.getElementById('opt-results').innerHTML) calcOptions();
@@ -200,12 +229,12 @@
       document.getElementById('out-reason').innerText = 'Fetching live market data & running AI Ensemble...';
       try {
         const r = await fetch(`/api/live-signal?symbol=${encodeURIComponent(sym)}&model=${encodeURIComponent(mdl)}`);
-        if (!r.ok) { throw new Error(`HTTP ${r.status}`); }
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const d = await r.json();
         if (d.error) { document.getElementById('out-signal').innerText = 'ERROR'; document.getElementById('out-reason').innerText = d.error; return; }
         const sigEl = document.getElementById('out-signal');
         sigEl.innerText = d.final_signal;
-        sigEl.className = `text-2xl font-extrabold mt-1 ${d.final_signal === 'BUY' ? 'text-emerald-700' : (d.final_signal === 'SELL' ? 'text-rose-600' : 'text-amber-600')}`;
+        sigEl.className = `text-2xl font-extrabold mt-1 ${d.final_signal === 'BUY' ? 'text-emerald-400' : (d.final_signal === 'SELL' ? 'text-rose-400' : 'text-amber-400')}`;
         document.getElementById('out-proposed').innerText = `AI Proposed: ${d.proposed_signal}`;
         document.getElementById('out-price').innerText = `${d.currency}${Number(d.price).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
         document.getElementById('out-ts').innerText = d.timestamp;
@@ -214,6 +243,14 @@
         document.getElementById('out-shares').innerText = `${d.target_shares.toFixed(2)} units`;
         document.getElementById('out-sltp').innerText = `SL: ${d.currency}${d.stop_loss_price.toFixed(2)} / TP: ${d.currency}${d.take_profit_price.toFixed(2)}`;
         document.getElementById('out-reason').innerText = `GATEKEEPER: ${d.reason}`;
+
+        if (d.chart && d.chart.dates) {
+          Plotly.newPlot('live-chart', [
+            { x: d.chart.dates, open: d.chart.open, high: d.chart.high, low: d.chart.low, close: d.chart.close, type: 'candlestick', name: sym, increasing: { line: { color: '#00ff66' } }, decreasing: { line: { color: '#ff3366' } } },
+            { x: d.chart.dates, y: d.chart.sma20, type: 'scatter', mode: 'lines', name: 'SMA 20', line: { color: '#f59e0b', width: 1.5 } },
+            { x: d.chart.dates, y: d.chart.sma50, type: 'scatter', mode: 'lines', name: 'SMA 50', line: { color: '#38bdf8', width: 1.5 } }
+          ], { ...DARK_LAYOUT, title: `${sym} LIVE PRICE ACTION & MOVING AVERAGES`, xaxis: { ...DARK_LAYOUT.xaxis, rangeslider: { visible: false } } }, { responsive: true });
+        }
       } catch (err) {
         document.getElementById('out-signal').innerText = 'RETRY';
         document.getElementById('out-reason').innerText = `Request error (${err.message}). Click "Fetch Live Signal" to retry.`;
@@ -223,32 +260,43 @@
     async function runScanner() {
       const m = document.getElementById('scan-market').value;
       const body = document.getElementById('scanner-body');
-      body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-zinc-500">Scanning live market data...</td></tr>';
-      const r = await fetch(`/api/scanner?market=${encodeURIComponent(m)}`);
-      const d = await r.json();
-      body.innerHTML = (d.rows || []).map(row => `
-        <tr class="hover:bg-orange-50/40">
-          <td class="p-3 font-bold">${row.Symbol}</td>
-          <td class="p-3 font-mono">${row['Last Close']}</td>
-          <td class="p-3 font-mono">${row['1D Change']}</td>
-          <td class="p-3 font-mono">${row['RSI (14)']}</td>
-          <td class="p-3 font-mono">${row['Annual Vol']}</td>
-          <td class="p-3">${row['Market Regime']}</td>
-          <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${row['AI Signal']==='BUY'?'bg-emerald-100 text-emerald-800':(row['AI Signal']==='SELL'?'bg-rose-100 text-rose-800':'bg-amber-100 text-amber-800')}">${row['AI Signal']}</span></td>
-        </tr>
-      `).join('');
+      body.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Scanning live market data...</td></tr>';
+      try {
+        const r = await fetch(`/api/scanner?market=${encodeURIComponent(m)}`);
+        const d = await r.json();
+        body.innerHTML = (d.rows || []).map(row => `
+          <tr class="hover:bg-slate-800/50">
+            <td class="p-3 font-bold text-white">${row.Symbol}</td>
+            <td class="p-3 font-mono">${row['Last Close']}</td>
+            <td class="p-3 font-mono">${row['1D Change']}</td>
+            <td class="p-3 font-mono">${row['RSI (14)']}</td>
+            <td class="p-3 font-mono">${row['Annual Vol']}</td>
+            <td class="p-3 text-cyan-300">${row['Market Regime']}</td>
+            <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${row['AI Signal']==='BUY'?'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40':(row['AI Signal']==='SELL'?'bg-rose-500/20 text-rose-400 border border-rose-500/40':'bg-amber-500/20 text-amber-400 border border-amber-500/40')}">${row['AI Signal']}</span></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        body.innerHTML = `<tr><td colspan="7" class="p-4 text-rose-400">Error: ${e.message}</td></tr>`;
+      }
     }
 
     async function runBacktest() {
       const sym = document.getElementById('bt-symbol').value;
-      document.getElementById('bt-body').innerHTML = '<tr><td class="p-4 text-zinc-500">Running out-of-sample benchmark...</td></tr>';
+      document.getElementById('bt-body').innerHTML = '<tr><td class="p-4 text-slate-400">Running out-of-sample benchmark...</td></tr>';
       const r = await fetch(`/api/backtest?symbol=${encodeURIComponent(sym)}`);
       const d = await r.json();
       const rows = d.scorecard || [];
+      if (d.ppo_equity && d.bnh_equity) {
+        const x = d.ppo_equity.map((_, i) => i);
+        Plotly.newPlot('bt-chart', [
+          { x, y: d.ppo_equity, type: 'scatter', mode: 'lines', name: 'AI Agent Equity', line: { color: '#00ff66', width: 2.5 } },
+          { x, y: d.bnh_equity, type: 'scatter', mode: 'lines', name: 'Buy & Hold Benchmark', line: { color: '#38bdf8', width: 2.0, dash: 'dash' } }
+        ], { ...DARK_LAYOUT, title: `${sym} OUT-OF-SAMPLE PORTFOLIO EQUITY TRAJECTORY` }, { responsive: true });
+      }
       if (!rows.length) return;
       const cols = Object.keys(rows[0]);
       document.getElementById('bt-head').innerHTML = `<tr>${cols.map(c => `<th class="p-3">${c}</th>`).join('')}</tr>`;
-      document.getElementById('bt-body').innerHTML = rows.map(row => `<tr>${cols.map(c => `<td class="p-3">${row[c]}</td>`).join('')}</tr>`).join('');
+      document.getElementById('bt-body').innerHTML = rows.map(row => `<tr class="hover:bg-slate-800/40">${cols.map(c => `<td class="p-3">${row[c]}</td>`).join('')}</tr>`).join('');
     }
 
     async function calcOptions() {
@@ -256,24 +304,31 @@
       const K = document.getElementById('opt-k').value;
       const dte = document.getElementById('opt-dte').value;
       const iv = document.getElementById('opt-iv').value;
-      const r = await fetch(`/api/options?S=${S}&K=${K}&dte=${dte}&iv=${iv}`);
+      const strat = document.getElementById('opt-strat').value;
+      const r = await fetch(`/api/options?S=${S}&K=${K}&dte=${dte}&iv=${iv}&strategy=${encodeURIComponent(strat)}`);
       const d = await r.json();
       document.getElementById('opt-results').innerHTML = `
-        <div class="p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 font-mono text-xs space-y-1.5">
-          <div class="text-emerald-800 font-bold">CALL OPTION</div>
-          <div class="text-2xl font-extrabold text-zinc-900">${d.call.price.toFixed(2)}</div>
+        <div class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 font-mono text-xs space-y-1.5">
+          <div class="text-emerald-400 font-bold">CALL OPTION</div>
+          <div class="text-2xl font-extrabold text-white">${d.call.price.toFixed(2)}</div>
           <div>Delta: ${d.call.delta.toFixed(4)} | Gamma: ${d.call.gamma.toFixed(5)}</div>
           <div>Theta: ${d.call.theta.toFixed(3)}/d | Vega: ${d.call.vega.toFixed(3)}</div>
           <div>Vanna: ${d.call.vanna.toFixed(4)} | Volga: ${d.call.volga.toFixed(3)}</div>
         </div>
-        <div class="p-5 rounded-2xl bg-rose-50/60 border border-rose-200 font-mono text-xs space-y-1.5">
-          <div class="text-rose-800 font-bold">PUT OPTION</div>
-          <div class="text-2xl font-extrabold text-zinc-900">${d.put.price.toFixed(2)}</div>
+        <div class="p-5 rounded-2xl bg-rose-500/10 border border-rose-500/30 font-mono text-xs space-y-1.5">
+          <div class="text-rose-400 font-bold">PUT OPTION</div>
+          <div class="text-2xl font-extrabold text-white">${d.put.price.toFixed(2)}</div>
           <div>Delta: ${d.put.delta.toFixed(4)} | Gamma: ${d.put.gamma.toFixed(5)}</div>
           <div>Theta: ${d.put.theta.toFixed(3)}/d | Vega: ${d.put.vega.toFixed(3)}</div>
           <div>Vanna: ${d.put.vanna.toFixed(4)} | Volga: ${d.put.volga.toFixed(3)}</div>
         </div>
       `;
+      if (d.payoff && d.payoff.spot_range) {
+        Plotly.newPlot('opt-chart', [
+          { x: d.payoff.spot_range, y: d.payoff.expiry_pnl, type: 'scatter', mode: 'lines', name: 'At Expiration', line: { color: '#00ff66', width: 2.8 }, fill: 'tozeroy', fillcolor: 'rgba(0,255,102,0.06)' },
+          { x: d.payoff.spot_range, y: d.payoff.t0_pnl, type: 'scatter', mode: 'lines', name: 'T+0 Theoretical BSM', line: { color: '#38bdf8', width: 2.0, dash: 'dash' } }
+        ], { ...DARK_LAYOUT, title: `STRATEGY PAYOFF: ${d.payoff.strategy.toUpperCase()}` }, { responsive: true });
+      }
     }
 
     fetchLiveSignal();

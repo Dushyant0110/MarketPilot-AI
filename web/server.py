@@ -108,6 +108,7 @@ async def api_live_signal(
             current_volatility=latest_vol,
             regime_id=latest_reg,
         )
+        tail_df = featured.tail(90)
         return JSONResponse(content={
             "symbol": symbol,
             "market": meta["market"],
@@ -123,6 +124,15 @@ async def api_live_signal(
             "stop_loss_price": latest_price * (1.0 - RISK_CONFIG.stop_loss_pct),
             "take_profit_price": latest_price * (1.0 + RISK_CONFIG.take_profit_pct),
             "reason": decision["reason"],
+            "chart": {
+                "dates": [str(d)[:10] for d in tail_df.index],
+                "open": tail_df["Open"].round(2).tolist(),
+                "high": tail_df["High"].round(2).tolist(),
+                "low": tail_df["Low"].round(2).tolist(),
+                "close": tail_df["Close"].round(2).tolist(),
+                "sma20": tail_df["sma_20"].round(2).tolist(),
+                "sma50": tail_df["sma_50"].round(2).tolist(),
+            },
         })
     except Exception as e:
         return JSONResponse(status_code=500, content={"error": str(e)})
@@ -192,5 +202,8 @@ async def api_options(
             "max_profit": payoff["max_profit"],
             "max_loss": payoff["max_loss"],
             "net_greeks": payoff["net_greeks"],
+            "spot_range": [round(float(x), 2) for x in payoff["spot_range"]],
+            "expiry_pnl": [round(float(x), 2) for x in payoff["expiry_pnl"]],
+            "t0_pnl": [round(float(x), 2) for x in payoff["t0_pnl"]],
         },
     })
